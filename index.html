@@ -1537,6 +1537,24 @@
     `;
   }
 
+  function renderConfirmModal(data){
+    return `
+      <div class="modal-backdrop" data-close-modal="1" style="align-items:center;">
+        <div class="modal" onclick="event.stopPropagation()" style="border-radius:20px;max-width:340px;margin:0 20px;">
+          <div class="modal-header">
+            <div class="modal-title" style="font-size:18px;">${data.title || 'Confirmer'}</div>
+            <button class="close-x" data-close-modal="1">✕</button>
+          </div>
+          <div style="font-size:14px;color:var(--ink);margin-bottom:22px;line-height:1.4;">${data.message}</div>
+          <div style="display:flex;gap:10px;">
+            <button type="button" class="btn btn-ghost" style="flex:1;" data-close-modal="1">Annuler</button>
+            <button type="button" class="btn btn-danger" style="flex:1;background:var(--rust-light);color:var(--rust);font-weight:700;" data-confirm-yes="1">${data.confirmLabel || 'Supprimer'}</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
   function renderModal(){
     if(ui.modal.type==='fiche-view') return renderFicheView(ui.modal.data);
     if(ui.modal.type==='fiche-edit') return renderFicheEdit(ui.modal.data);
@@ -1549,6 +1567,7 @@
     if(ui.modal.type==='pension-prix-edit') return renderPensionPrixEditModal(ui.modal.data);
     if(ui.modal.type==='pension-historique') return renderPensionHistoriqueModal(ui.modal.data);
     if(ui.modal.type==='paiement-historique') return renderPaiementHistoriqueModal(ui.modal.data);
+    if(ui.modal.type==='confirm') return renderConfirmModal(ui.modal.data);
     return '';
   }
 
@@ -1959,14 +1978,19 @@
     });
     document.querySelectorAll('[data-delete-fiche]').forEach(el=>{
       el.onclick = ()=>{
-        if(confirm('Supprimer définitivement cette fiche ?')){
-          state.cavaliers = state.cavaliers.filter(x=>x.id!==el.dataset.deleteFiche);
-          state.paiements = state.paiements.filter(p=>p.cavalierId!==el.dataset.deleteFiche);
-          state.assurances = state.assurances.filter(a=>a.cavalierId!==el.dataset.deleteFiche);
-          state.groupes.forEach(g=>{ g.cavalierIds = (g.cavalierIds||[]).filter(id=>id!==el.dataset.deleteFiche); });
-          ui.modal = null;
-          saveState(); render();
-        }
+        const id = el.dataset.deleteFiche;
+        ui.modal = {type:'confirm', data:{
+          message: 'Supprimer définitivement cette fiche ?',
+          confirmLabel: 'Supprimer',
+          onConfirm: ()=>{
+            state.cavaliers = state.cavaliers.filter(x=>x.id!==id);
+            state.paiements = state.paiements.filter(p=>p.cavalierId!==id);
+            state.assurances = state.assurances.filter(a=>a.cavalierId!==id);
+            state.groupes.forEach(g=>{ g.cavalierIds = (g.cavalierIds||[]).filter(cid=>cid!==id); });
+            saveState(); render();
+          }
+        }};
+        render();
       };
     });
     document.querySelectorAll('[data-month]').forEach(el=>{
@@ -2103,16 +2127,22 @@
         reader.onload = (ev)=>{
           try{
             const parsed = JSON.parse(ev.target.result);
-            if(confirm('Remplacer les données actuelles par celles du fichier importé ?')){
-              state.cavaliers = parsed.cavaliers || [];
-              state.paiements = parsed.paiements || [];
-              state.assurances = parsed.assurances || [];
-              state.pointages = parsed.pointages || [];
-              state.coachs = parsed.coachs || [];
-              state.groupes = parsed.groupes || [];
-              state.pensionPaiements = parsed.pensionPaiements || [];
-              saveState(); render();
-            }
+            ui.modal = {type:'confirm', data:{
+              title: 'Importer la sauvegarde',
+              message: 'Remplacer les données actuelles par celles du fichier importé ?',
+              confirmLabel: 'Remplacer',
+              onConfirm: ()=>{
+                state.cavaliers = parsed.cavaliers || [];
+                state.paiements = parsed.paiements || [];
+                state.assurances = parsed.assurances || [];
+                state.pointages = parsed.pointages || [];
+                state.coachs = parsed.coachs || [];
+                state.groupes = parsed.groupes || [];
+                state.pensionPaiements = parsed.pensionPaiements || [];
+                saveState(); render();
+              }
+            }};
+            render();
           }catch(err){
             alert('Fichier invalide. Impossible de lire cette sauvegarde.');
           }
@@ -2129,12 +2159,17 @@
     });
     document.querySelectorAll('[data-delete-coach]').forEach(el=>{
       el.onclick = ()=>{
-        if(confirm('Supprimer ce coach et tous ses groupes ?')){
-          const coachId = el.dataset.deleteCoach;
-          state.coachs = state.coachs.filter(x=>x.id!==coachId);
-          state.groupes = state.groupes.filter(g=>g.coachId!==coachId);
-          saveState(); render();
-        }
+        const coachId = el.dataset.deleteCoach;
+        ui.modal = {type:'confirm', data:{
+          message: 'Supprimer ce coach et tous ses groupes ?',
+          confirmLabel: 'Supprimer',
+          onConfirm: ()=>{
+            state.coachs = state.coachs.filter(x=>x.id!==coachId);
+            state.groupes = state.groupes.filter(g=>g.coachId!==coachId);
+            saveState(); render();
+          }
+        }};
+        render();
       };
     });
     document.querySelectorAll('[data-add-groupe]').forEach(el=>{
@@ -2159,11 +2194,16 @@
     });
     document.querySelectorAll('[data-delete-groupe]').forEach(el=>{
       el.onclick = ()=>{
-        if(confirm('Supprimer définitivement ce groupe ?')){
-          state.groupes = state.groupes.filter(x=>x.id!==el.dataset.deleteGroupe);
-          ui.modal = null;
-          saveState(); render();
-        }
+        const groupeId = el.dataset.deleteGroupe;
+        ui.modal = {type:'confirm', data:{
+          message: 'Supprimer définitivement ce groupe ?',
+          confirmLabel: 'Supprimer',
+          onConfirm: ()=>{
+            state.groupes = state.groupes.filter(x=>x.id!==groupeId);
+            saveState(); render();
+          }
+        }};
+        render();
       };
     });
     const coachForm = document.getElementById('coach-form');
@@ -2477,6 +2517,14 @@
         if(c && !isNaN(prixVal)){ c.prixPension = prixVal; }
         ui.modal = null;
         saveState(); render();
+      };
+    }
+    const confirmYesBtn = document.querySelector('[data-confirm-yes]');
+    if(confirmYesBtn && ui.modal && ui.modal.type==='confirm'){
+      confirmYesBtn.onclick = ()=>{
+        const cb = ui.modal.data.onConfirm;
+        ui.modal = null;
+        if(typeof cb === 'function') cb();
       };
     }
   }
