@@ -160,8 +160,9 @@
     background:var(--hunter-2);color:var(--tan-light);
     display:flex;align-items:center;justify-content:center;
     font-family:'Fraunces',serif;font-weight:600;font-size:16px;
-    flex-shrink:0;
+    flex-shrink:0;overflow:hidden;
   }
+  .avatar img{width:100%;height:100%;object-fit:cover;}
   .fiche-name{font-family:'Fraunces',serif;font-size:17px;font-weight:600;}
   .fiche-meta{font-size:12px;color:var(--sage);margin-top:2px;}
   .fiche-badges{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;}
@@ -214,6 +215,12 @@
     cursor:pointer;color:var(--ink);
   }
   .choice.active{border-color:var(--hunter);background:var(--hunter);color:var(--cream);}
+  .day-choice-row{display:flex;flex-wrap:wrap;gap:8px;}
+  .day-choice{
+    flex:0 0 auto;min-width:40px;text-align:center;padding:8px 10px;border-radius:9px;
+    border:1.5px solid var(--cream-2);font-size:12.5px;font-weight:600;cursor:pointer;color:var(--ink);
+  }
+  .day-choice.active{border-color:var(--hunter);background:var(--hunter);color:var(--cream);}
 
   /* MODAL */
   .modal-backdrop{
@@ -256,12 +263,14 @@
 
   .month-picker{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
   .month-picker .m-btn{background:var(--white);border:1.5px solid var(--cream-2);border-radius:8px;width:34px;height:34px;font-size:16px;cursor:pointer;color:var(--hunter);}
+  .month-picker .m-btn:disabled{opacity:0.3;cursor:default;}
   .month-picker .m-label{font-family:'Fraunces',serif;font-weight:600;font-size:16px;text-transform:capitalize;}
 
   .pay-row{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--cream-2);}
   .pay-row:last-child{border-bottom:none;}
   .pay-row .pname{font-weight:600;font-size:14px;}
   .pay-row .psub{font-size:11px;color:var(--sage);margin-top:1px;}
+  .pay-date-row{display:flex;align-items:center;gap:2px;margin-top:4px;font-size:11px;}
   .toggle{
     width:52px;height:29px;border-radius:20px;background:var(--cream-2);
     position:relative;cursor:pointer;border:none;flex-shrink:0;
@@ -323,6 +332,99 @@
   }
   .d-time-input-empty{height:19px;}
 
+  /* PRESENCE — liste des cavaliers */
+  .presence-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--cream-2);cursor:pointer;}
+  .presence-row:last-child{border-bottom:none;}
+  .presence-row .avatar{width:38px;height:38px;font-size:13px;}
+  .presence-row .pname{font-weight:600;font-size:14px;}
+  .presence-row .psub{font-size:11px;color:var(--sage);margin-top:1px;}
+  .presence-row .chev{color:var(--sage);font-size:16px;margin-left:4px;}
+
+  /* PRESENCE — fiche mensuelle */
+  .presence-fiche-header{display:flex;align-items:center;gap:8px;margin-bottom:14px;}
+  .presence-fiche-header .back-btn{
+    background:var(--white);border:1.5px solid var(--cream-2);border-radius:8px;
+    width:34px;height:34px;font-size:16px;cursor:pointer;color:var(--hunter);flex-shrink:0;
+  }
+  .presence-fiche-header .pf-title{flex:1;text-align:center;}
+  .presence-fiche-header .pf-spacer{width:34px;flex-shrink:0;}
+  .month-cal-head{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;margin-bottom:8px;}
+  .month-cal-head div{font-size:9px;color:var(--sage);font-weight:700;text-transform:uppercase;}
+  .month-cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;}
+  .mcell{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:44px;}
+  .mcell-dot{
+    width:30px;height:30px;border-radius:50%;background:var(--cream-2);
+    display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--sage);
+    border:1.5px solid transparent;cursor:pointer;font-weight:600;
+  }
+  .mcell.today .mcell-dot{border-color:var(--tan);}
+  .mcell.present .mcell-dot{background:var(--hunter);color:var(--cream);}
+  .mcell.absent .mcell-dot{background:var(--rust-light);color:var(--rust);}
+  .mcell-time{
+    width:100%;padding:1px 2px;font-size:8.5px;text-align:center;color:var(--hunter);
+    border:1.3px solid var(--tan);border-radius:5px;background:var(--white);font-weight:700;font-family:'Inter';cursor:pointer;
+  }
+  .mcell-absent-tag{
+    width:100%;padding:1px 2px;font-size:8.5px;text-align:center;color:var(--rust);
+    border:1.3px solid var(--rust-light);border-radius:5px;background:var(--white);font-weight:700;font-family:'Inter';
+  }
+  .mcell.first-session .mcell-dot{box-shadow:0 0 0 3px #D4A017;}
+  .mcell-first-tag{
+    width:100%;padding:2px 2px;font-size:7.5px;text-align:center;color:#fff;
+    border:1.3px solid #D4A017;border-radius:5px;background:#D4A017;font-weight:800;font-family:'Inter';white-space:nowrap;
+  }
+  .mcell.outside-cycle{opacity:0.32;}
+  .presence-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--sage);margin-top:10px;}
+  .presence-legend span{display:inline-flex;align-items:center;gap:5px;}
+  .presence-legend .lg-dot{width:11px;height:11px;border-radius:50%;flex-shrink:0;}
+  .presence-legend .lg-dot.present{background:var(--hunter);}
+  .presence-legend .lg-dot.absent{background:var(--rust-light);border:1.3px solid var(--rust);}
+  .presence-legend .lg-dot.none{background:var(--cream-2);}
+  .view-toggle{display:flex;background:var(--cream-2);border-radius:10px;padding:3px;margin-bottom:14px;}
+  .view-toggle button{
+    flex:1;border:none;background:transparent;padding:8px 6px;border-radius:8px;
+    font-size:12.5px;font-weight:600;color:var(--sage);cursor:pointer;font-family:'Inter';
+  }
+  .view-toggle button.active{background:var(--white);color:var(--hunter);box-shadow:0 1px 3px rgba(0,0,0,0.08);}
+
+  /* GROUPES / COACHS */
+  .coach-card{
+    background:var(--white);border-radius:16px;box-shadow:var(--shadow);margin-bottom:14px;
+    border:1px solid rgba(43,38,32,0.06);overflow:hidden;
+  }
+  .coach-header{display:flex;align-items:center;gap:12px;padding:16px 16px 12px;}
+  .coach-header .avatar{background:var(--tan);color:#5C3B14;}
+  .coach-name{font-family:'Fraunces',serif;font-size:16px;font-weight:600;}
+  .coach-meta{font-size:11px;color:var(--sage);margin-top:1px;}
+  .coach-actions{display:flex;gap:2px;margin-left:auto;flex-shrink:0;}
+  .icon-btn{background:none;border:none;font-size:15px;color:var(--sage);cursor:pointer;padding:6px;}
+  .groupe-list{padding:0 16px 16px;}
+  .groupe-row{
+    display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;
+    background:var(--cream-2);margin-bottom:8px;cursor:pointer;
+  }
+  .groupe-row:last-child{margin-bottom:0;}
+  .groupe-info{flex:1;min-width:0;}
+  .groupe-name{font-weight:600;font-size:13.5px;}
+  .groupe-count{font-size:11px;color:var(--sage);margin-top:1px;}
+  .groupe-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px;}
+  .chip{
+    font-size:10px;font-weight:600;padding:2px 8px;border-radius:20px;
+    background:var(--white);color:var(--hunter);border:1px solid var(--cream-2);
+  }
+  .add-groupe-btn{
+    width:100%;text-align:center;padding:9px;border-radius:10px;border:1.5px dashed var(--cream-2);
+    background:none;color:var(--hunter);font-weight:600;font-size:12.5px;cursor:pointer;font-family:'Inter';margin-top:2px;
+  }
+  .cavalier-checklist{
+    max-height:280px;overflow-y:auto;border:1.5px solid var(--cream-2);border-radius:10px;
+    padding:4px 12px;margin-top:4px;
+  }
+  .cavalier-check-row{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid var(--cream-2);}
+  .cavalier-check-row:last-child{border-bottom:none;}
+  .cavalier-check-row input{width:17px;height:17px;flex-shrink:0;accent-color:var(--hunter);}
+  .cavalier-check-row label{font-size:13px;flex:1;cursor:pointer;margin:0;text-transform:none;font-weight:500;color:var(--ink);}
+
   /* PRINT / PDF EXPORT */
   #print-area{display:none;}
   @media print{
@@ -358,15 +460,15 @@
   const STORAGE_KEY = 'club-equestre-data';
   const CURRENCY = 'TND';
   const ABONNEMENTS = {
-    '4': {label:'4×/mois (≈1×/sem.)', prix:170, parSemaine:1},
+    '4': {label:'4×/mois (≈1×/sem.)', prix:150, parSemaine:1},
     '8': {label:'8×/mois (≈2×/sem.)', prix:200, parSemaine:2},
-    '12': {label:'12×/mois (≈3×/sem.)', prix:250, parSemaine:3},
+    '12': {label:'12×/mois (≈3×/sem.)', prix:300, parSemaine:3},
   };
   const ARRANGEMENTS = {
-    'demi-pension': {label:'Demi-pension', color:'#B98554'},
-    'pension-complete': {label:'Pension complète', color:'#1F3A2E'},
-    'proprietaire': {label:'Propriétaire', color:'#C9A24B'},
-    'aucun': {label:'Aucun cheval', color:'#7C8B6F'},
+    'demi-pension': {label:'Demi-pension', color:'#B98554', prix:350},
+    'pension-complete': {label:'Pension complète', color:'#1F3A2E', prix:700},
+    'proprietaire': {label:'Propriétaire', color:'#C9A24B', prix:700},
+    'aucun': {label:'Aucun cheval', color:'#7C8B6F', prix:0},
   };
   const MOIS_NOMS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 
@@ -375,6 +477,9 @@
     paiements: [],   // {cavalierId, mois:'YYYY-MM', paye:bool}
     assurances: [],  // {cavalierId, annee, paye:bool}
     pointages: [],   // {cavalierId, date:'YYYY-MM-DD'}
+    coachs: [],      // {id, nom, prenom, telephone, specialite}
+    groupes: [],     // {id, nom, coachId, cavalierIds:[]}
+    pensionPaiements: [], // {cavalierId, mois:'YYYY-MM', paye:bool, horodatage, hasTime}
     loaded: false,
   };
   let ui = {
@@ -385,6 +490,10 @@
     modal: null,     // {type:'fiche-edit'|'fiche-view', data}
     search: '',
     searchPaiements: '',
+    presenceCavalierId: null,
+    presenceMonthOffset: 0,
+    presenceSearch: '',
+    pensionMonthOffset: 0,
   };
 
   const JOURS_COURTS = ['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'];
@@ -406,6 +515,15 @@
     }
     return dates;
   }
+  function getMonthDates(monthKey){
+    const [y,m] = monthKey.split('-').map(Number);
+    const daysInMonth = new Date(y, m, 0).getDate();
+    const dates = [];
+    for(let d=1; d<=daysInMonth; d++){
+      dates.push(monthKey + '-' + String(d).padStart(2,'0'));
+    }
+    return dates;
+  }
   function weekRangeLabel(dates){
     const start = dates[0].split('-'), end = dates[6].split('-');
     const startD = parseInt(start[2],10), endD = parseInt(end[2],10);
@@ -416,6 +534,15 @@
   }
 
   function uid(){ return 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+  function uidCoach(){ return 'co' + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+  function uidGroupe(){ return 'gr' + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+  function getCoach(id){ return state.coachs.find(x=>x.id===id); }
+  function getGroupe(id){ return state.groupes.find(x=>x.id===id); }
+  function getGroupesByCoach(coachId){ return state.groupes.filter(g=>g.coachId===coachId); }
+  function getGroupesForCavalier(cavalierId){ return state.groupes.filter(g => (g.cavalierIds||[]).includes(cavalierId)); }
+  function cavaliersInGroupe(groupe){
+    return state.cavaliers.filter(c => (groupe.cavalierIds||[]).includes(c.id));
+  }
   function currentMonthKey(offset){
     const d = new Date();
     d.setMonth(d.getMonth() + offset);
@@ -428,6 +555,9 @@
   function initials(nom, prenom){
     return ((prenom||'')[0]||'') .toUpperCase() + ((nom||'')[0]||'').toUpperCase();
   }
+  function avatarInner(c){
+    return c.photo ? `<img src="${c.photo}" alt="">` : initials(c.nom, c.prenom);
+  }
 
   async function loadState(){
     try{
@@ -438,6 +568,9 @@
         state.paiements = parsed.paiements || [];
         state.assurances = parsed.assurances || [];
         state.pointages = parsed.pointages || [];
+        state.coachs = parsed.coachs || [];
+        state.groupes = parsed.groupes || [];
+        state.pensionPaiements = parsed.pensionPaiements || [];
       }
     }catch(e){ console.error('Impossible de lire les données locales', e); }
     state.loaded = true;
@@ -446,7 +579,8 @@
   async function saveState(){
     try{
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
-        cavaliers: state.cavaliers, paiements: state.paiements, assurances: state.assurances, pointages: state.pointages
+        cavaliers: state.cavaliers, paiements: state.paiements, assurances: state.assurances, pointages: state.pointages,
+        coachs: state.coachs, groupes: state.groupes, pensionPaiements: state.pensionPaiements
       }));
     }catch(e){ console.error('Erreur de sauvegarde', e); }
   }
@@ -457,26 +591,209 @@
   function getPointageRecord(cavalierId, date){
     return state.pointages.find(p => p.cavalierId === cavalierId && p.date === date);
   }
+  function getPointageStatut(cavalierId, date){
+    const rec = getPointageRecord(cavalierId, date);
+    if(!rec) return null;
+    return rec.statut || 'present'; // anciens enregistrements sans statut = présent
+  }
   function togglePointage(cavalierId, date){
     const idx = state.pointages.findIndex(p => p.cavalierId === cavalierId && p.date === date);
     if(idx >= 0) state.pointages.splice(idx, 1);
-    else state.pointages.push({cavalierId, date, heure:''});
+    else state.pointages.push({cavalierId, date, heure:'', statut:'present'});
     saveState(); render();
+  }
+  function markPointageAbsent(cavalierId, date){
+    const rec = getPointageRecord(cavalierId, date);
+    if(rec){ rec.statut = 'absent'; rec.heure = ''; saveState(); render(); }
   }
   function setPointageHeure(cavalierId, date, heure){
     const rec = getPointageRecord(cavalierId, date);
     if(rec){ rec.heure = heure; saveState(); }
   }
 
+  // --- Cycle de présence basé sur un abonnement : se termine dès que le quota de séances
+  // est atteint OU qu'un mois s'est écoulé depuis la 1ère séance, selon ce qui arrive en premier.
+  function addMonthISO(dateISO, n){
+    const [y,m,d] = dateISO.split('-').map(Number);
+    const dt = new Date(y, m-1+n, d);
+    return toISODate(dt);
+  }
+  function getSessionCyclesForCavalier(cavalierId, target){
+    if(!target || target<=0) return [];
+    const records = state.pointages.filter(p => p.cavalierId === cavalierId).slice().sort((a,b)=> a.date.localeCompare(b.date));
+    const cycles = [];
+    let i = 0;
+    while(i < records.length){
+      const startDate = records[i].date;
+      const endDateExclusive = addMonthISO(startDate, 1);
+      const group = [];
+      while(i < records.length && records[i].date < endDateExclusive && group.length < target){
+        group.push(records[i]);
+        i++;
+      }
+      group.startDate = startDate;
+      group.endDateExclusive = endDateExclusive;
+      group.quotaReached = group.length >= target;
+      cycles.push(group);
+    }
+    return cycles;
+  }
+  function getActiveCycleIndex(cycles, target){
+    if(!target || target<=0) return 0;
+    if(cycles.length===0) return 0;
+    const last = cycles[cycles.length-1];
+    const todayISO = toISODate(new Date());
+    const closed = last.quotaReached || todayISO >= last.endDateExclusive;
+    if(!closed) return cycles.length-1; // cycle en cours, ni quota atteint ni mois écoulé
+    return cycles.length; // cycle terminé -> le suivant est un nouvel abonnement (vide, en attente de sa 1ère séance)
+  }
+  function getDateRangeInclusive(startISO, endISO){
+    const start = new Date(startISO+'T00:00:00');
+    const end = new Date(endISO+'T00:00:00');
+    const dates = [];
+    const cur = new Date(start);
+    while(cur <= end){
+      dates.push(toISODate(cur));
+      cur.setDate(cur.getDate()+1);
+    }
+    return dates;
+  }
+  function addDaysISO(dateISO, n){
+    const d = new Date(dateISO+'T00:00:00');
+    d.setDate(d.getDate()+n);
+    return toISODate(d);
+  }
+  function buildCycleView(cavalierId, target, cycleIndex){
+    const cycles = getSessionCyclesForCavalier(cavalierId, target);
+    const total = cycles.length;
+    const clampedIndex = Math.max(0, Math.min(cycleIndex, total));
+    const todayISO = toISODate(new Date());
+    let records = [], isVirtual = false, complete = false;
+    let rangeStart, rangeEnd;
+    let monthEndInclusive = null;
+    if(clampedIndex < total){
+      const group = cycles[clampedIndex];
+      records = group;
+      rangeStart = group.startDate;
+      monthEndInclusive = addDaysISO(group.endDateExclusive, -1);
+      const lastRecordDate = group[group.length-1].date;
+      const monthElapsed = todayISO >= group.endDateExclusive;
+      complete = group.quotaReached || monthElapsed;
+      if(group.quotaReached){
+        rangeEnd = lastRecordDate;
+      } else if(monthElapsed){
+        rangeEnd = monthEndInclusive;
+      } else {
+        rangeEnd = todayISO > lastRecordDate ? todayISO : lastRecordDate;
+      }
+    } else {
+      isVirtual = true;
+      // Cycle vide (virtuel) : on continue logiquement après le dernier abonnement réel
+      // plutôt que d'afficher la date du jour, qui peut être antérieure si des séances
+      // futures ont déjà été pointées.
+      let base = todayISO;
+      if(total > 0){
+        const prevEnd = cycles[total-1].endDateExclusive;
+        if(prevEnd > todayISO) base = prevEnd;
+      }
+      rangeStart = base;
+      rangeEnd = base;
+    }
+    return { cycles, total, cycleIndex: clampedIndex, records, isVirtual, complete, rangeStart, rangeEnd, monthEndInclusive };
+  }
+  function formatDateRangeShort(startISO, endISO){
+    const start = startISO.split('-'), end = endISO.split('-');
+    const startD = parseInt(start[2],10), endD = parseInt(end[2],10);
+    const startMonth = MOIS_NOMS[parseInt(start[1],10)-1];
+    const endMonth = MOIS_NOMS[parseInt(end[1],10)-1];
+    if(startISO === endISO) return `${startD} ${startMonth} ${start[0]}`;
+    if(start[1]===end[1] && start[0]===end[0]) return `Du ${startD} au ${endD} ${endMonth} ${end[0]}`;
+    return `Du ${startD} ${startMonth} ${start[0]} au ${endD} ${endMonth} ${end[0]}`;
+  }
+  function cycleRangeLabel(view){
+    const range = formatDateRangeShort(view.rangeStart, view.rangeEnd);
+    return `Abonnement n°${view.cycleIndex+1} · ${range}`;
+  }
+  function groupDatesByMonth(dates){
+    const groups = [];
+    let currentKey = null, currentArr = null;
+    dates.forEach(d=>{
+      const key = d.slice(0,7);
+      if(key !== currentKey){
+        currentKey = key; currentArr = [];
+        groups.push({key, dates: currentArr});
+      }
+      currentArr.push(d);
+    });
+    return groups;
+  }
+
   function getPaiement(cavalierId, mois){
     return state.paiements.find(p => p.cavalierId === cavalierId && p.mois === mois);
   }
   function setPaiement(cavalierId, mois, paye){
+    const horodatage = new Date().toISOString();
     let p = getPaiement(cavalierId, mois);
-    if(p){ p.paye = paye; }
-    else { state.paiements.push({cavalierId, mois, paye}); }
+    if(p){ p.paye = paye; p.horodatage = horodatage; p.hasTime = true; }
+    else { state.paiements.push({cavalierId, mois, paye, horodatage, hasTime:true}); }
     saveState(); render();
   }
+  function setPaiementDate(cavalierId, mois, dateStr, heureStr){
+    const hasTime = !!heureStr;
+    const horodatage = hasTime
+      ? new Date(dateStr+'T'+heureStr+':00').toISOString()
+      : new Date(dateStr+'T00:00:00').toISOString();
+    let p = getPaiement(cavalierId, mois);
+    if(p){ p.horodatage = horodatage; p.hasTime = hasTime; }
+    else { state.paiements.push({cavalierId, mois, paye:false, horodatage, hasTime}); }
+    saveState();
+  }
+  function clearPaiementDate(cavalierId, mois){
+    const p = getPaiement(cavalierId, mois);
+    if(p){ delete p.horodatage; delete p.hasTime; saveState(); }
+  }
+  function formatHorodatage(iso, hasTime){
+    if(!iso) return '';
+    const d = new Date(iso);
+    const dateStr = d.toLocaleDateString('fr-FR', {day:'2-digit', month:'2-digit', year:'numeric'});
+    if(hasTime === false) return dateStr;
+    const heureStr = d.toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'});
+    return `${dateStr} à ${heureStr}`;
+  }
+
+  // --- Paiements de pension (demi-pension / pension complète / propriétaire), suivis par mois calendaire ---
+  function getPensionPaiement(cavalierId, mois){
+    return state.pensionPaiements.find(p => p.cavalierId === cavalierId && p.mois === mois);
+  }
+  function setPensionPaiement(cavalierId, mois, paye){
+    const horodatage = new Date().toISOString();
+    let p = getPensionPaiement(cavalierId, mois);
+    if(p){ p.paye = paye; p.horodatage = horodatage; p.hasTime = true; }
+    else { state.pensionPaiements.push({cavalierId, mois, paye, horodatage, hasTime:true}); }
+    saveState(); render();
+  }
+  function setPensionPaiementDate(cavalierId, mois, dateStr, heureStr){
+    const hasTime = !!heureStr;
+    const horodatage = hasTime
+      ? new Date(dateStr+'T'+heureStr+':00').toISOString()
+      : new Date(dateStr+'T00:00:00').toISOString();
+    let p = getPensionPaiement(cavalierId, mois);
+    if(p){ p.horodatage = horodatage; p.hasTime = hasTime; }
+    else { state.pensionPaiements.push({cavalierId, mois, paye:false, horodatage, hasTime}); }
+    saveState();
+  }
+  function clearPensionPaiementDate(cavalierId, mois){
+    const p = getPensionPaiement(cavalierId, mois);
+    if(p){ delete p.horodatage; delete p.hasTime; saveState(); }
+  }
+  function getAllPensionPeriodesForCavalier(c){
+    const moisSet = new Set(
+      state.pensionPaiements.filter(p=>p.cavalierId===c.id).map(p=>p.mois)
+    );
+    moisSet.add(currentMonthKey(0));
+    return Array.from(moisSet).sort().map(m=>({ key:m, label:monthLabel(m) })).reverse();
+  }
+
   function getAssurance(cavalierId, annee){
     return state.assurances.find(a => a.cavalierId === cavalierId && a.annee === annee);
   }
@@ -487,10 +804,46 @@
     saveState(); render();
   }
 
-  function unpaidThisMonth(){
+  function getCavalierPaiementPeriode(c){
+    const abo = ABONNEMENTS[c.abonnement];
+    const target = abo ? parseInt(c.abonnement,10) : 0;
+    if(target>0){
+      const cycles = getSessionCyclesForCavalier(c.id, target);
+      const activeIdx = getActiveCycleIndex(cycles, target);
+      const view = buildCycleView(c.id, target, activeIdx);
+      const range = (view.records.length>0) ? formatDateRangeShort(view.rangeStart, view.rangeEnd) : '';
+      return { key: 'cycle-'+activeIdx, label: 'Abonnement n°'+(activeIdx+1), range, isCycle:true, cycleIndex:activeIdx };
+    }
     const mois = currentMonthKey(0);
+    return { key: mois, label: monthLabel(mois), range:'', isCycle:false };
+  }
+
+  function getAllPaiementPeriodesForCavalier(c){
+    const abo = ABONNEMENTS[c.abonnement];
+    const target = abo ? parseInt(c.abonnement,10) : 0;
+    let periodes = [];
+    if(target>0){
+      const cycles = getSessionCyclesForCavalier(c.id, target);
+      const activeIdx = getActiveCycleIndex(cycles, target);
+      for(let i=0; i<=activeIdx; i++){
+        const view = buildCycleView(c.id, target, i);
+        const range = (view.records.length>0) ? formatDateRangeShort(view.rangeStart, view.rangeEnd) : '';
+        periodes.push({ key:'cycle-'+i, label:'Abonnement n°'+(i+1), range });
+      }
+    } else {
+      const moisSet = new Set(
+        state.paiements.filter(p=>p.cavalierId===c.id && !p.mois.startsWith('cycle-')).map(p=>p.mois)
+      );
+      moisSet.add(currentMonthKey(0));
+      periodes = Array.from(moisSet).sort().map(m=>({ key:m, label:monthLabel(m) }));
+    }
+    return periodes.reverse(); // le plus récent en premier
+  }
+
+  function unpaidThisMonth(){
     return state.cavaliers.filter(c => {
-      const p = getPaiement(c.id, mois);
+      const periode = getCavalierPaiementPeriode(c);
+      const p = getPaiement(c.id, periode.key);
       return !p || !p.paye;
     });
   }
@@ -513,6 +866,7 @@
       ${renderHeader()}
       <div class="content">${renderTab()}</div>
       ${ui.tab==='cavaliers' ? '<button class="fab" onclick="App.openNewFiche()">+</button>' : ''}
+      ${ui.tab==='groupes' ? '<button class="fab" onclick="App.openNewCoach()">+</button>' : ''}
       ${renderNav()}
       ${ui.modal ? renderModal() : ''}
     `;
@@ -523,10 +877,11 @@
     const titles = {
       dashboard: {t:'Tableau de bord', s:"Vue d'ensemble du club"},
       cavaliers: {t:'Cavaliers', s: state.cavaliers.length + ' fiche(s) enregistrée(s)'},
-      paiements: {t:'Paiements', s:'Suivi des abonnements mensuels'},
+      paiements: {t:'Paiements', s:'Suivi par abonnement en cours'},
       assurance: {t:'Assurance', s:'Suivi annuel des assurances'},
-      chevaux: {t:'Chevaux', s:'Pensions et propriétaires'},
-      pointage: {t:'Présences', s:'Pointage selon engagement hebdo'},
+      chevaux: {t:'Chevaux', s:'Suivi des paiements de pension'},
+      pointage: {t:'Présences', s:'Sélectionnez un cavalier pour voir sa fiche mensuelle'},
+      groupes: {t:'Groupes', s:'Coachs et groupes de cavaliers'},
     };
     const info = titles[ui.tab];
     return `
@@ -557,6 +912,7 @@
       {id:'paiements', ico:'✓', label:'Paiements'},
       {id:'assurance', ico:'⛨', label:'Assurance'},
       {id:'chevaux', ico:'⌂', label:'Chevaux'},
+      {id:'groupes', ico:'◈', label:'Groupes'},
     ];
     return `
       <div class="bottom-nav">
@@ -578,6 +934,7 @@
     if(ui.tab==='paiements') return renderPaiements();
     if(ui.tab==='assurance') return renderAssurance();
     if(ui.tab==='chevaux') return renderChevaux();
+    if(ui.tab==='groupes') return renderGroupes();
     return '';
   }
 
@@ -593,16 +950,17 @@
       </div>
     `;
 
-    html += `<div class="section-label">Alertes — ${monthLabel(currentMonthKey(0))}</div>`;
+    html += `<div class="section-label">Alertes — abonnements en cours</div>`;
     if(total===0){
       html += `<div class="card empty-state"><div class="glyph">🐎</div><p>Ajoutez votre premier cavalier pour commencer.</p></div>`;
     } else if(unpaidPay.length===0 && unpaidIns.length===0){
-      html += `<div class="card empty-state"><div class="glyph">✓</div><p>Tout est à jour. Aucune alerte ce mois-ci.</p></div>`;
+      html += `<div class="card empty-state"><div class="glyph">✓</div><p>Tout est à jour. Aucune alerte pour le moment.</p></div>`;
     } else {
       html += `<div class="card">`;
       unpaidPay.forEach(c => {
+        const periode = getCavalierPaiementPeriode(c);
         html += `<div class="alert-item"><span class="alert-dot"></span>
-          <div class="alert-text"><b>${c.prenom} ${c.nom}</b> n'a pas réglé son abonnement (${ABONNEMENTS[c.abonnement]?.label||'—'}).</div>
+          <div class="alert-text"><b>${c.prenom} ${c.nom}</b> n'a pas réglé son abonnement (${ABONNEMENTS[c.abonnement]?.label||'—'}) — ${periode.label}.</div>
           <span class="alert-tag">Impayé</span></div>`;
       });
       unpaidIns.forEach(c => {
@@ -648,10 +1006,10 @@
       html += `<div class="card empty-state"><div class="glyph">🔎</div><p>Aucun cavalier trouvé.</p></div>`;
       return html;
     }
-    const moisActuel = currentMonthKey(0);
     const anneeActuelle = new Date().getFullYear();
     list.forEach(c=>{
-      const p = getPaiement(c.id, moisActuel);
+      const periode = getCavalierPaiementPeriode(c);
+      const p = getPaiement(c.id, periode.key);
       const paye = p && p.paye;
       const a = getAssurance(c.id, anneeActuelle);
       const assurOk = a && a.paye;
@@ -660,7 +1018,7 @@
         <div class="fiche-card" data-view="${c.id}">
           <div class="fiche-tab"></div>
           <div class="fiche-inner">
-            <div class="avatar">${initials(c.nom,c.prenom)}</div>
+            <div class="avatar">${avatarInner(c)}</div>
             <div style="flex:1;">
               <div class="fiche-name">${c.prenom} ${c.nom}</div>
               <div class="fiche-meta">${ABONNEMENTS[c.abonnement]?.label || 'Sans abonnement'}</div>
@@ -678,14 +1036,7 @@
   }
 
   function renderPaiements(){
-    const mois = currentMonthKey(ui.monthOffset);
-    let html = `
-      <div class="month-picker">
-        <button class="m-btn" data-month="-1">‹</button>
-        <div class="m-label">${monthLabel(mois)}</div>
-        <button class="m-btn" data-month="1">›</button>
-      </div>
-    `;
+    let html = '';
     if(state.cavaliers.length===0){
       html += `<div class="card empty-state"><div class="glyph">🐎</div><p>Ajoutez des cavaliers pour suivre leurs paiements.</p></div>`;
       return html;
@@ -702,16 +1053,33 @@
     }
     html += `<div class="card">`;
     list.forEach(c=>{
-      const p = getPaiement(c.id, mois);
+      const periode = getCavalierPaiementPeriode(c);
+      const p = getPaiement(c.id, periode.key);
       const paye = p && p.paye;
       const abo = ABONNEMENTS[c.abonnement];
+      const hasDate = p && p.horodatage;
+      const dateLabel = hasDate ? formatHorodatage(p.horodatage, p.hasTime !== false) : '';
+      const allPeriodes = getAllPaiementPeriodesForCavalier(c);
+      const unpaidCount = allPeriodes.filter(per=>{
+        const pp = getPaiement(c.id, per.key);
+        return !pp || !pp.paye;
+      }).length;
       html += `
         <div class="pay-row">
-          <div>
+          <div style="flex:1;">
             <div class="pname">${c.prenom} ${c.nom}</div>
-            <div class="psub">${abo ? abo.label + ' · ' + (c.prix != null ? c.prix : abo.prix) + ' ' + CURRENCY : 'Sans abonnement'}</div>
+            <div class="psub">${abo ? abo.label + ' · ' + (c.prix != null ? c.prix : abo.prix) + ' ' + CURRENCY : 'Sans abonnement'} · ${periode.label}${periode.range ? ' ('+periode.range+')' : ''}</div>
+            <div class="pay-date-row">
+              <span style="color:${paye?'var(--hunter)':'var(--sage)'};${paye?'font-weight:600;':''}">${paye ? 'Payé le '+(dateLabel||'—') : (dateLabel ? 'Dernier paiement : '+dateLabel : 'Aucune date enregistrée')}</span>
+              <button type="button" class="icon-btn" style="font-size:12px;padding:2px 4px;" data-edit-paydate="${c.id}" data-mois="${periode.key}" title="Modifier la date">✎</button>
+            </div>
+            ${allPeriodes.length>1 ? `
+              <button type="button" class="icon-btn" style="font-size:11px;padding:2px 0;font-weight:700;color:${unpaidCount>0?'var(--rust)':'var(--sage)'};" data-view-paiement-historique="${c.id}">
+                Historique des abonnements (${allPeriodes.length})${unpaidCount>0 ? ' · '+unpaidCount+' impayé'+(unpaidCount>1?'s':'') : ''}
+              </button>
+            ` : ''}
           </div>
-          <button class="toggle ${paye?'on':''}" data-toggle-pay="${c.id}" data-mois="${mois}"><span class="knob"></span></button>
+          <button class="toggle ${paye?'on':''}" data-toggle-pay="${c.id}" data-mois="${periode.key}"><span class="knob"></span></button>
         </div>
       `;
     });
@@ -750,25 +1118,41 @@
   }
 
   function renderPointage(){
-    const dates = getWeekDates(ui.weekOffset);
-    const todayISO = toISODate(new Date());
-    let html = `
-      <div class="week-picker">
-        <button class="m-btn" data-week="-1">‹</button>
-        <div class="m-label">${weekRangeLabel(dates)}</div>
-        <button class="m-btn" data-week="1">›</button>
-      </div>
-    `;
+    if(ui.presenceCavalierId){
+      const c = state.cavaliers.find(x=>x.id===ui.presenceCavalierId);
+      if(c) return renderPresenceFiche(c);
+      ui.presenceCavalierId = null;
+    }
+    return renderPresenceList();
+  }
+
+  function renderPresenceList(){
     if(state.cavaliers.length===0){
-      html += `<div class="card empty-state"><div class="glyph">●</div><p>Ajoutez des cavaliers pour pointer leurs séances.</p></div>`;
+      return `<div class="card empty-state"><div class="glyph">●</div><p>Ajoutez des cavaliers pour suivre leurs présences.</p></div>`;
+    }
+    const q = ui.presenceSearch.trim().toLowerCase();
+    let list = state.cavaliers.slice().sort((a,b)=>(a.nom+a.prenom).localeCompare(b.nom+b.prenom));
+    if(q) list = list.filter(c => (c.nom+' '+c.prenom).toLowerCase().includes(q));
+
+    let html = `
+      <div class="search-bar">🔍 <input id="search-input-presence" placeholder="Rechercher un cavalier…" value="${ui.presenceSearch}"></div>
+    `;
+    if(list.length===0){
+      html += `<div class="card empty-state"><div class="glyph">🔎</div><p>Aucun cavalier trouvé.</p></div>`;
       return html;
     }
-    const list = state.cavaliers.slice().sort((a,b)=>(a.nom+a.prenom).localeCompare(b.nom+b.prenom));
+    const moisActuel = currentMonthKey(0);
     html += `<div class="card">`;
     list.forEach(c=>{
       const abo = ABONNEMENTS[c.abonnement];
-      const target = abo ? abo.parSemaine : 0;
-      const count = dates.filter(d => hasPointage(c.id, d)).length;
+      const target = abo ? parseInt(c.abonnement,10) : 0;
+      let count = 0;
+      if(target>0){
+        const cycles = getSessionCyclesForCavalier(c.id, target);
+        const activeIdx = getActiveCycleIndex(cycles, target);
+        const view = buildCycleView(c.id, target, activeIdx);
+        count = view.records.length;
+      }
       const done = target>0 && count===target;
       const exceeded = target>0 && count>target;
       let progressClass = '';
@@ -776,30 +1160,14 @@
       else if(done) progressClass = 'done';
       else if(count===0 && target>0) progressClass = 'behind';
       html += `
-        <div class="pointage-row">
-          <div class="pointage-top">
-            <div>
-              <div class="pointage-name">${c.prenom} ${c.nom}</div>
-              <div class="pointage-goal">Engagement : ${c.abonnement ? c.abonnement+'×/mois' : 'aucun abonnement'}</div>
-            </div>
-            <div class="pointage-progress ${progressClass}">${count} / ${target||'—'}</div>
+        <div class="presence-row" data-open-presence="${c.id}">
+          <div class="avatar">${avatarInner(c)}</div>
+          <div style="flex:1;">
+            <div class="pname">${c.prenom} ${c.nom}</div>
+            <div class="psub">${abo ? abo.label : 'Sans abonnement'} · cycle en cours</div>
           </div>
-          <div class="day-grid">
-            ${dates.map((d,i)=>{
-              const rec = getPointageRecord(c.id, d);
-              const present = !!rec;
-              const isToday = d === todayISO;
-              return `
-                <div class="day-cell ${present?'present':''} ${isToday?'today':''}">
-                  <div class="d-label">${JOURS_COURTS[i]}</div>
-                  <div class="d-dot" data-toggle-pointage="${c.id}" data-date="${d}">${present?'✓':''}</div>
-                  ${present
-                    ? `<button type="button" class="d-time-btn" data-edit-time="${c.id}" data-date-edit="${d}">${rec.heure ? rec.heure : '+ heure'}</button>`
-                    : `<div class="d-time-input-empty"></div>`}
-                </div>
-              `;
-            }).join('')}
-          </div>
+          <div class="pointage-progress ${progressClass}">${count} / ${target||'—'}</div>
+          <span class="chev">›</span>
         </div>
       `;
     });
@@ -807,13 +1175,164 @@
     return html;
   }
 
+  function renderPresenceFiche(c){
+    const mode = 'cycle';
+    const abo = ABONNEMENTS[c.abonnement];
+    const target = abo ? parseInt(c.abonnement,10) : 0;
+    const todayISO = toISODate(new Date());
+
+    let dates, rangeLabel, presentCount, absentCount, count;
+    let canGoBack = true, canGoForward = true;
+    let cycleStatusNote = '';
+    let cycleStatusType = 'info'; // 'info' | 'success' | 'alert'
+    let firstSessionDate = null; // date de la 1ère séance de l'abonnement actuellement affiché
+    let firstSessionDatesMap = new Map(); // date -> n° d'abonnement, pour TOUTES les 1ères séances de l'historique
+
+    if(target<=0){
+      const monthKey = currentMonthKey(ui.presenceMonthOffset);
+      dates = getMonthDates(monthKey);
+      rangeLabel = monthLabel(monthKey);
+      presentCount = 0; absentCount = 0; count = 0;
+      cycleStatusNote = "Ce cavalier n'a pas d'abonnement : impossible de calculer un cycle de séances. Définissez un abonnement dans sa fiche pour activer le suivi par cycle.";
+    } else {
+      const cycles = getSessionCyclesForCavalier(c.id, target);
+      cycles.forEach((chunk, idx)=>{ if(chunk.length>0) firstSessionDatesMap.set(chunk[0].date, idx+1); });
+      const activeIdx = getActiveCycleIndex(cycles, target);
+      let requestedIndex = activeIdx + ui.presenceMonthOffset;
+      requestedIndex = Math.max(0, Math.min(requestedIndex, cycles.length));
+      if(requestedIndex !== activeIdx + ui.presenceMonthOffset){
+        ui.presenceMonthOffset = requestedIndex - activeIdx;
+      }
+      const view = buildCycleView(c.id, target, requestedIndex);
+      const narrowDates = getDateRangeInclusive(view.rangeStart, view.rangeEnd);
+      presentCount = view.records.filter(r => (r.statut||'present')==='present').length;
+      absentCount = view.records.filter(r => r.statut==='absent').length;
+      count = presentCount + absentCount;
+      firstSessionDate = view.records.length>0 ? view.records[0].date : null;
+      canGoBack = view.cycleIndex > 0;
+      canGoForward = view.cycleIndex < view.total;
+      rangeLabel = cycleRangeLabel(view);
+      if(view.isVirtual) cycleStatusNote = `Nouvel abonnement (n°${view.cycleIndex+1}) — en attente de la 1ʳᵉ séance.`;
+      else if(view.complete){
+        const reason = count>=target ? `quota atteint (${count}/${target})` : `mois écoulé (${count}/${target})`;
+        cycleStatusNote = `Abonnement n°${view.cycleIndex+1} terminé — ${reason} — la séance suivante démarrera l'abonnement n°${view.cycleIndex+2}.`;
+        cycleStatusType = 'success';
+      } else {
+        const seancesRestantes = target - count;
+        const endDateObj = new Date(view.monthEndInclusive+'T00:00:00');
+        const todayObj = new Date(todayISO+'T00:00:00');
+        const daysLeft = Math.round((endDateObj - todayObj) / 86400000);
+        cycleStatusNote = `Abonnement n°${view.cycleIndex+1} en cours — ${seancesRestantes} séance${seancesRestantes>1?'s':''} restante${seancesRestantes>1?'s':''} avant le prochain abonnement.`;
+        cycleStatusType = (seancesRestantes<=1 || daysLeft<=3) ? 'alert' : 'info';
+      }
+
+      // afficher tous les jours des mois couverts par ce cycle, pas seulement sa fenêtre étroite
+      const monthKeys = [...new Set(narrowDates.map(d=>d.slice(0,7)))];
+      dates = [];
+      monthKeys.forEach(mk => { dates = dates.concat(getMonthDates(mk)); });
+    }
+
+    const segments = groupDatesByMonth(dates);
+
+    function renderCellsFor(segDates){
+      const firstDow = (new Date(segDates[0]+'T00:00:00').getDay() + 6) % 7;
+      return `
+        ${Array(firstDow).fill('<div></div>').join('')}
+        ${segDates.map(d=>{
+          const statut = getPointageStatut(c.id, d);
+          const rec = getPointageRecord(c.id, d);
+          const dayNum = parseInt(d.split('-')[2],10);
+          const isToday = d === todayISO;
+          const isFirst = mode==='cycle' && firstSessionDatesMap.has(d);
+          let stateClass = '';
+          if(statut==='present') stateClass = 'present';
+          else if(statut==='absent') stateClass = 'absent';
+          if(isFirst) stateClass += ' first-session';
+          return `
+            <div class="mcell ${stateClass} ${isToday?'today':''}">
+              <div class="mcell-dot" data-toggle-pointage="${c.id}" data-date="${d}">${dayNum}</div>
+              ${statut==='present'
+                ? `<button type="button" class="mcell-time" data-edit-time="${c.id}" data-date-edit="${d}">${rec.heure ? rec.heure : '+ h'}</button>`
+                : ''}
+              ${statut==='absent'
+                ? `<div class="mcell-absent-tag">absent</div>`
+                : ''}
+              ${isFirst ? `<div class="mcell-first-tag">1ère séance</div>` : ''}
+            </div>
+          `;
+        }).join('')}
+      `;
+    }
+
+    let calendarHtml = '';
+    // en mode "mois", un seul segment (le mois lui-même) donc pas besoin de ré-afficher son nom
+    if(mode==='mois' || segments.length<=1){
+      calendarHtml = `
+        ${segments.length===1 && mode!=='mois' ? `<div style="font-size:12px;font-weight:700;color:var(--hunter);text-transform:capitalize;margin-bottom:8px;">${monthLabel(segments[0].key)}</div>` : ''}
+        <div class="month-cal-head">${JOURS_COURTS.map(j=>`<div>${j}</div>`).join('')}</div>
+        <div class="month-cal-grid">${renderCellsFor(dates)}</div>
+      `;
+    } else {
+      segments.forEach(seg=>{
+        calendarHtml += `
+          <div style="font-size:12px;font-weight:700;color:var(--hunter);text-transform:capitalize;margin:${calendarHtml?'16px':'0'} 0 8px;">${monthLabel(seg.key)}</div>
+          <div class="month-cal-head">${JOURS_COURTS.map(j=>`<div>${j}</div>`).join('')}</div>
+          <div class="month-cal-grid">${renderCellsFor(seg.dates)}</div>
+        `;
+      });
+    }
+
+    let html = `
+      <div class="presence-fiche-header">
+        <button type="button" class="back-btn" data-back-presence="1">‹</button>
+        <div class="pf-title">
+          <div class="pointage-name" style="font-size:15px;">${c.prenom} ${c.nom}</div>
+          <div class="pointage-goal">${c.abonnement ? 'Engagement : '+c.abonnement+'×/mois' : 'Aucun abonnement'}</div>
+        </div>
+        <div class="pf-spacer"></div>
+      </div>
+      <div class="month-picker">
+        <button class="m-btn" data-presence-month="-1" ${canGoBack?'':'disabled'}>‹</button>
+        <div class="m-label" style="font-size:14px;">${rangeLabel}</div>
+        <button class="m-btn" data-presence-month="1" ${canGoForward?'':'disabled'}>›</button>
+      </div>
+      ${cycleStatusNote ? `
+      <div class="card" style="${cycleStatusType==='alert' ? 'background:var(--rust-light);' : cycleStatusType==='success' ? 'background:#E1EAE0;' : 'background:var(--cream-2);'}box-shadow:none;border:none;padding:10px 14px;margin-bottom:12px;">
+        <div style="font-size:11px;font-weight:${cycleStatusType==='alert'?'700':'400'};color:${cycleStatusType==='alert' ? 'var(--rust)' : cycleStatusType==='success' ? 'var(--hunter)' : 'var(--sage)'};">${cycleStatusNote}</div>
+      </div>` : ''}
+      <div class="card" style="margin-bottom:14px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <div style="font-size:13px;color:var(--sage);">${mode==='cycle' && target>0 ? 'Séances comptabilisées sur cet abonnement' : 'Séances pointées en '+rangeLabel}</div>
+          <div class="pointage-progress ${mode==='cycle' && target>0 ? (count===target?'done':(count===0?'behind':'')) : ''}">${mode==='cycle' && target>0 ? count+' / '+target : count+' séance'+(count>1?'s':'')}</div>
+        </div>
+        <div style="font-size:11px;color:var(--sage);margin-top:6px;">${presentCount} présent${presentCount>1?'s':''} · ${absentCount} absent${absentCount>1?'s':''}</div>
+      </div>
+      <div class="card">
+        ${calendarHtml}
+        <div class="presence-legend">
+          <span><span class="lg-dot present"></span>Présent</span>
+          <span><span class="lg-dot absent"></span>Absent (séance comptée)</span>
+          <span><span class="lg-dot none"></span>Aucune séance</span>
+        </div>
+      </div>
+    `;
+    return html;
+  }
+
   function renderChevaux(){
-    let html = '';
-    const groups = ['proprietaire','pension-complete','demi-pension','aucun'];
+    const mois = currentMonthKey(ui.pensionMonthOffset);
+    let html = `
+      <div class="month-picker">
+        <button class="m-btn" data-pension-month="-1">‹</button>
+        <div class="m-label">${monthLabel(mois)}</div>
+        <button class="m-btn" data-pension-month="1">›</button>
+      </div>
+    `;
+    const groups = ['proprietaire','pension-complete','demi-pension'];
     let any = false;
     groups.forEach(g=>{
       const list = state.cavaliers.filter(c => (c.arrangement||'aucun')===g);
-      if(g==='aucun' && list.length===0) return;
+      if(list.length===0) return;
       any = true;
       html += `
         <div class="group-header">
@@ -822,55 +1341,415 @@
           <span class="group-count">${list.length}</span>
         </div>
       `;
-      if(list.length===0){
-        html += `<div class="card empty-state" style="padding:16px;"><p>Aucun cavalier dans cette catégorie.</p></div>`;
-      } else {
-        html += `<div class="card">`;
-        list.forEach(c=>{
-          html += `
-            <div class="pay-row">
-              <div>
-                <div class="pname">${c.prenom} ${c.nom}</div>
-                <div class="psub">${c.chevalNom ? 'Cheval : ' + c.chevalNom : 'Nom du cheval non renseigné'}</div>
+      html += `<div class="card">`;
+      list.forEach(c=>{
+        const prix = c.prixPension != null ? c.prixPension : ARRANGEMENTS[g].prix;
+        const p = getPensionPaiement(c.id, mois);
+        const paye = p && p.paye;
+        const hasDate = p && p.horodatage;
+        const dateLabel = hasDate ? formatHorodatage(p.horodatage, p.hasTime !== false) : '';
+        html += `
+          <div class="pay-row">
+            <div style="flex:1;">
+              <div class="pname">${c.prenom} ${c.nom}</div>
+              <div class="psub">
+                ${c.chevalNom ? 'Cheval : ' + c.chevalNom : 'Nom du cheval non renseigné'} · ${prix} ${CURRENCY}/mois
+                <button type="button" class="icon-btn" style="font-size:12px;padding:2px 4px;" data-edit-pensionprix="${c.id}" title="Modifier le prix">✎</button>
+              </div>
+              <div class="pay-date-row">
+                <span style="color:${paye?'var(--hunter)':'var(--sage)'};${paye?'font-weight:600;':''}">${paye ? 'Payé le '+(dateLabel||'—') : (dateLabel ? 'Dernier paiement : '+dateLabel : 'Aucune date enregistrée')}</span>
+                <button type="button" class="icon-btn" style="font-size:12px;padding:2px 4px;" data-edit-pensiondate="${c.id}" data-mois="${mois}" title="Modifier la date">✎</button>
               </div>
             </div>
-          `;
-        });
-        html += `</div>`;
-      }
+            <button class="toggle ${paye?'on':''}" data-toggle-pension="${c.id}" data-mois="${mois}"><span class="knob"></span></button>
+          </div>
+        `;
+      });
+      html += `</div>`;
     });
     if(!any){
-      html = `<div class="card empty-state"><div class="glyph">⌂</div><p>Aucune donnée de pension pour le moment.</p></div>`;
+      html += `<div class="card empty-state"><div class="glyph">⌂</div><p>Aucun cavalier avec une pension à suivre pour le moment.</p></div>`;
     }
     return html;
+  }
+
+  function renderGroupes(){
+    if(state.coachs.length===0){
+      return `<div class="card empty-state"><div class="glyph">◈</div><p>Ajoutez un coach pour créer des groupes de cavaliers.</p></div>`;
+    }
+    let html = '';
+    const coachs = state.coachs.slice().sort((a,b)=>(a.nom+a.prenom).localeCompare(b.nom+b.prenom));
+    coachs.forEach(coach=>{
+      const groupes = getGroupesByCoach(coach.id);
+      html += `
+        <div class="coach-card">
+          <div class="coach-header">
+            <div class="avatar">${initials(coach.nom,coach.prenom)}</div>
+            <div style="flex:1;min-width:0;">
+              <div class="coach-name">${coach.prenom} ${coach.nom}</div>
+              <div class="coach-meta">${coach.specialite ? coach.specialite+' · ' : ''}${coach.telephone || 'Téléphone non renseigné'}</div>
+            </div>
+            <div class="coach-actions">
+              <button type="button" class="icon-btn" data-edit-coach="${coach.id}" title="Modifier">✎</button>
+              <button type="button" class="icon-btn" data-delete-coach="${coach.id}" title="Supprimer">🗑</button>
+            </div>
+          </div>
+          <div class="groupe-list">
+            ${groupes.length===0 ? `<div style="font-size:12px;color:var(--sage);margin-bottom:10px;">Aucun groupe pour ce coach.</div>` : groupes.map(g=>{
+              const membres = cavaliersInGroupe(g);
+              const joursLabel = (g.jours&&g.jours.length) ? g.jours.slice().sort((a,b)=>a-b).map(i=>JOURS_COURTS[i]).join(', ') : '';
+              const schedule = [joursLabel, g.heure].filter(Boolean).join(' · ');
+              return `
+                <div class="groupe-row" data-view-groupe="${g.id}">
+                  <div class="groupe-info">
+                    <div class="groupe-name">${g.nom}</div>
+                    <div class="groupe-count">${membres.length} cavalier${membres.length>1?'s':''}${schedule ? ' · '+schedule : ''}</div>
+                  </div>
+                  <span class="chev">›</span>
+                </div>
+              `;
+            }).join('')}
+            <button type="button" class="add-groupe-btn" data-add-groupe="${coach.id}">+ Ajouter un groupe</button>
+          </div>
+        </div>
+      `;
+    });
+    return html;
+  }
+
+  function renderCoachEditModal(data){
+    const isNew = !data.id;
+    return `
+      <div class="modal-backdrop" data-close-modal="1">
+        <div class="modal" onclick="event.stopPropagation()">
+          <div class="modal-handle"></div>
+          <div class="modal-header">
+            <div class="modal-title">${isNew?'Nouveau coach':'Modifier le coach'}</div>
+            <button class="close-x" data-close-modal="1">✕</button>
+          </div>
+          <form id="coach-form">
+            <div id="coach-form-error" style="display:none;background:var(--rust-light);color:var(--rust);font-size:13px;font-weight:600;padding:10px 12px;border-radius:8px;margin-bottom:12px;"></div>
+            <label>Prénom</label>
+            <input name="prenom" value="${data.prenom||''}">
+            <label>Nom</label>
+            <input name="nom" value="${data.nom||''}">
+            <label>Téléphone</label>
+            <input name="telephone" value="${data.telephone||''}">
+            <label>Spécialité (optionnel)</label>
+            <input name="specialite" value="${data.specialite||''}" placeholder="Ex : Saut d'obstacles, Dressage…">
+            <input type="hidden" name="id" value="${data.id||''}">
+            <button type="submit" class="btn btn-primary" style="margin-top:22px;">Enregistrer le coach</button>
+          </form>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderGroupeViewModal(g){
+    const coach = getCoach(g.coachId);
+    const membres = cavaliersInGroupe(g).slice().sort((a,b)=>(a.nom+a.prenom).localeCompare(b.nom+b.prenom));
+    const joursLabel = (g.jours&&g.jours.length) ? g.jours.slice().sort((a,b)=>a-b).map(i=>JOURS_COURTS[i]).join(', ') : '';
+    const schedule = [joursLabel, g.heure].filter(Boolean).join(' · ');
+    return `
+      <div class="modal-backdrop" data-close-modal="1">
+        <div class="modal" onclick="event.stopPropagation()">
+          <div class="modal-handle"></div>
+          <div class="modal-header">
+            <div class="modal-title">${g.nom}</div>
+            <button class="close-x" data-close-modal="1">✕</button>
+          </div>
+          <div class="fiche-badges" style="margin-bottom:14px;">
+            <span class="badge tan">${coach ? coach.prenom+' '+coach.nom : 'Sans coach'}</span>
+            ${schedule ? `<span class="badge">${schedule}</span>` : ''}
+          </div>
+          <label>Cavaliers du groupe (${membres.length})</label>
+          ${membres.length===0 ? `<div class="card empty-state" style="padding:16px;margin-top:6px;"><p>Aucun cavalier dans ce groupe.</p></div>` : `
+            <div class="card" style="margin-top:6px;">
+              ${membres.map(c=>`
+                <div class="pay-row">
+                  <div style="display:flex;align-items:center;gap:12px;">
+                    <div class="avatar" style="width:36px;height:36px;font-size:12px;">${avatarInner(c)}</div>
+                    <div>
+                      <div class="pname">${c.prenom} ${c.nom}</div>
+                      <div class="psub">${c.telephone || 'Téléphone non renseigné'}</div>
+                    </div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `}
+          <div style="display:flex;gap:10px;margin-top:22px;">
+            <button class="btn btn-ghost" style="flex:1;" data-edit-groupe="${g.id}">Modifier</button>
+            <button class="btn btn-danger" style="flex:1;background:var(--rust-light);" data-delete-groupe="${g.id}">Supprimer</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderGroupeEditModal(data){
+    const isNew = !data.id;
+    const coach = getCoach(data.coachId);
+    const cavalierIds = data.cavalierIds || [];
+    const jours = data.jours || [];
+    const list = state.cavaliers.slice().sort((a,b)=>(a.nom+a.prenom).localeCompare(b.nom+b.prenom));
+    return `
+      <div class="modal-backdrop" data-close-modal="1">
+        <div class="modal" onclick="event.stopPropagation()">
+          <div class="modal-handle"></div>
+          <div class="modal-header">
+            <div class="modal-title">${isNew?'Nouveau groupe':'Modifier le groupe'}</div>
+            <button class="close-x" data-close-modal="1">✕</button>
+          </div>
+          <div style="font-size:13px;color:var(--sage);margin-bottom:6px;">Coach : ${coach ? coach.prenom+' '+coach.nom : '—'}</div>
+          <form id="groupe-form">
+            <label>Nom du groupe</label>
+            <input name="nom" value="${data.nom||''}" placeholder="Ex : Groupe débutants du samedi">
+            <label>Jour(s) de cours</label>
+            <div class="day-choice-row">
+              ${JOURS_COURTS.map((j,i)=>`<div class="day-choice ${jours.includes(i)?'active':''}" data-day-toggle="${i}">${j}</div>`).join('')}
+            </div>
+            <input type="hidden" name="joursVal" value="${jours.join(',')}">
+            <label>Heure du cours (HH:MM)</label>
+            <input name="heure" id="groupe-heure-input" type="text" inputmode="numeric" maxlength="5" placeholder="--:--" value="${data.heure||''}" style="font-size:18px;text-align:center;letter-spacing:2px;">
+            <label>Cavaliers du groupe</label>
+            ${list.length===0 ? `<div style="font-size:12px;color:var(--sage);margin-top:6px;">Aucun cavalier enregistré.</div>` : `
+              <div class="search-bar" style="margin-top:4px;margin-bottom:8px;">🔍 <input id="groupe-cavalier-search" placeholder="Rechercher un cavalier…"></div>
+              <div class="cavalier-checklist" id="groupe-cavalier-checklist">
+                ${list.map(c=>`
+                  <div class="cavalier-check-row" data-cavalier-name="${(c.prenom+' '+c.nom).toLowerCase()}">
+                    <input type="checkbox" id="chk-${c.id}" value="${c.id}" ${cavalierIds.includes(c.id)?'checked':''}>
+                    <label for="chk-${c.id}">${c.prenom} ${c.nom}</label>
+                  </div>
+                `).join('')}
+                <div id="groupe-cavalier-noresult" style="display:none;font-size:12px;color:var(--sage);padding:8px 2px;">Aucun cavalier trouvé.</div>
+              </div>
+            `}
+            <input type="hidden" name="id" value="${data.id||''}">
+            <input type="hidden" name="coachId" value="${data.coachId||''}">
+            <div style="display:flex;gap:10px;margin-top:22px;">
+              <button type="submit" class="btn btn-primary" style="flex:1;">Enregistrer le groupe</button>
+            </div>
+            ${isNew ? '' : `<button type="button" class="btn btn-danger" style="width:100%;margin-top:8px;background:var(--rust-light);" data-delete-groupe="${data.id}">Supprimer le groupe</button>`}
+          </form>
+        </div>
+      </div>
+    `;
   }
 
   function renderModal(){
     if(ui.modal.type==='fiche-view') return renderFicheView(ui.modal.data);
     if(ui.modal.type==='fiche-edit') return renderFicheEdit(ui.modal.data);
     if(ui.modal.type==='time-edit') return renderTimeEditModal(ui.modal.data);
+    if(ui.modal.type==='coach-edit') return renderCoachEditModal(ui.modal.data);
+    if(ui.modal.type==='groupe-view') return renderGroupeViewModal(ui.modal.data);
+    if(ui.modal.type==='groupe-edit') return renderGroupeEditModal(ui.modal.data);
+    if(ui.modal.type==='paiement-date-edit') return renderPaiementDateEditModal(ui.modal.data);
+    if(ui.modal.type==='pension-date-edit') return renderPensionDateEditModal(ui.modal.data);
+    if(ui.modal.type==='pension-prix-edit') return renderPensionPrixEditModal(ui.modal.data);
+    if(ui.modal.type==='pension-historique') return renderPensionHistoriqueModal(ui.modal.data);
+    if(ui.modal.type==='paiement-historique') return renderPaiementHistoriqueModal(ui.modal.data);
     return '';
+  }
+
+  function periodeLabelFromKey(key){
+    if(key.startsWith('cycle-')) return 'Abonnement n°'+(parseInt(key.slice(6),10)+1);
+    return monthLabel(key);
+  }
+
+  function renderPensionDateEditModal(data){
+    const c = state.cavaliers.find(x=>x.id===data.cavalierId);
+    const p = getPensionPaiement(data.cavalierId, data.mois);
+    const dateVal = p && p.horodatage ? new Date(p.horodatage).toISOString().slice(0,10) : new Date().toISOString().slice(0,10);
+    const heureVal = (p && p.horodatage && p.hasTime !== false)
+      ? new Date(p.horodatage).toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'})
+      : '';
+    return `
+      <div class="modal-backdrop" data-close-modal="1" style="align-items:center;">
+        <div class="modal" onclick="event.stopPropagation()" style="border-radius:20px;max-width:340px;margin:0 20px;">
+          <div class="modal-header">
+            <div class="modal-title">Date du paiement de pension</div>
+            <button class="close-x" data-close-modal="1">✕</button>
+          </div>
+          <div style="font-size:13px;color:var(--sage);margin-bottom:6px;">${c ? c.prenom+' '+c.nom+' · ' : ''}${monthLabel(data.mois)}</div>
+          <form id="pensiondate-form">
+            <label>Date</label>
+            <input name="date" type="date" value="${dateVal}">
+            <label>Heure (optionnel)</label>
+            <input name="heure" id="pensiondate-heure-input" type="text" inputmode="numeric" maxlength="5" placeholder="--:-- (laisser vide pour une date seule)" value="${heureVal}">
+            <div style="display:flex;gap:10px;margin-top:22px;">
+              <button type="submit" class="btn btn-primary" style="flex:1;">Enregistrer</button>
+            </div>
+            ${p && p.horodatage ? `<button type="button" class="btn btn-danger" style="width:100%;margin-top:8px;background:var(--rust-light);" data-clear-pensiondate="1">Effacer la date</button>` : ''}
+          </form>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderPensionPrixEditModal(data){
+    const c = state.cavaliers.find(x=>x.id===data.cavalierId);
+    if(!c) return '';
+    const arr = ARRANGEMENTS[c.arrangement||'aucun'];
+    const prix = c.prixPension != null ? c.prixPension : arr.prix;
+    return `
+      <div class="modal-backdrop" data-close-modal="1" style="align-items:center;">
+        <div class="modal" onclick="event.stopPropagation()" style="border-radius:20px;max-width:340px;margin:0 20px;">
+          <div class="modal-header">
+            <div class="modal-title">Prix de la pension</div>
+            <button class="close-x" data-close-modal="1">✕</button>
+          </div>
+          <div style="font-size:13px;color:var(--sage);margin-bottom:6px;">${c.prenom} ${c.nom} · ${arr.label}</div>
+          <form id="pensionprix-form">
+            <label>Prix mensuel (${CURRENCY})</label>
+            <input name="prixPension" type="number" min="0" step="10" value="${prix}" autofocus>
+            <button type="submit" class="btn btn-primary" style="margin-top:22px;width:100%;">Enregistrer</button>
+          </form>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderPensionHistoriqueModal(data){
+    const c = state.cavaliers.find(x=>x.id===data.cavalierId);
+    if(!c) return '';
+    const periodes = getAllPensionPeriodesForCavalier(c);
+    const arr = ARRANGEMENTS[c.arrangement||'aucun'];
+    return `
+      <div class="modal-backdrop" data-close-modal="1">
+        <div class="modal" onclick="event.stopPropagation()">
+          <div class="modal-handle"></div>
+          <div class="modal-header">
+            <div class="modal-title">Historique de la pension</div>
+            <button class="close-x" data-close-modal="1">✕</button>
+          </div>
+          <div style="font-size:13px;color:var(--sage);margin-bottom:6px;">${c.prenom} ${c.nom} · ${arr.label}</div>
+          <div class="card" style="margin-top:8px;">
+            ${periodes.map(per=>{
+              const p = getPensionPaiement(c.id, per.key);
+              const paye = p && p.paye;
+              const hasDate = p && p.horodatage;
+              const dateLabel = hasDate ? formatHorodatage(p.horodatage, p.hasTime !== false) : '';
+              return `
+                <div class="pay-row">
+                  <div style="flex:1;">
+                    <div class="pname">${per.label}</div>
+                    <div class="pay-date-row">
+                      <span style="color:${paye?'var(--hunter)':'var(--sage)'};${paye?'font-weight:600;':''}">${paye ? 'Payé le '+(dateLabel||'—') : (dateLabel ? 'Dernier paiement : '+dateLabel : 'Aucune date enregistrée')}</span>
+                      <button type="button" class="icon-btn" style="font-size:12px;padding:2px 4px;" data-edit-pensiondate="${c.id}" data-mois="${per.key}" title="Modifier la date">✎</button>
+                    </div>
+                  </div>
+                  <button class="toggle ${paye?'on':''}" data-toggle-pension="${c.id}" data-mois="${per.key}"><span class="knob"></span></button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderPaiementDateEditModal(data){
+    const c = state.cavaliers.find(x=>x.id===data.cavalierId);
+    const p = getPaiement(data.cavalierId, data.mois);
+    const dateVal = p && p.horodatage ? new Date(p.horodatage).toISOString().slice(0,10) : new Date().toISOString().slice(0,10);
+    const heureVal = (p && p.horodatage && p.hasTime !== false)
+      ? new Date(p.horodatage).toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'})
+      : '';
+    return `
+      <div class="modal-backdrop" data-close-modal="1" style="align-items:center;">
+        <div class="modal" onclick="event.stopPropagation()" style="border-radius:20px;max-width:340px;margin:0 20px;">
+          <div class="modal-header">
+            <div class="modal-title">Date du paiement</div>
+            <button class="close-x" data-close-modal="1">✕</button>
+          </div>
+          <div style="font-size:13px;color:var(--sage);margin-bottom:6px;">${c ? c.prenom+' '+c.nom+' · ' : ''}${periodeLabelFromKey(data.mois)}</div>
+          <form id="paydate-form">
+            <label>Date</label>
+            <input name="date" type="date" value="${dateVal}">
+            <label>Heure (optionnel)</label>
+            <input name="heure" id="paydate-heure-input" type="text" inputmode="numeric" maxlength="5" placeholder="--:-- (laisser vide pour une date seule)" value="${heureVal}">
+            <div style="display:flex;gap:10px;margin-top:22px;">
+              <button type="submit" class="btn btn-primary" style="flex:1;">Enregistrer</button>
+            </div>
+            ${p && p.horodatage ? `<button type="button" class="btn btn-danger" style="width:100%;margin-top:8px;background:var(--rust-light);" data-clear-paydate="1">Effacer la date</button>` : ''}
+          </form>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderPaiementHistoriqueModal(data){
+    const c = state.cavaliers.find(x=>x.id===data.cavalierId);
+    if(!c) return '';
+    const periodes = getAllPaiementPeriodesForCavalier(c);
+    const abo = ABONNEMENTS[c.abonnement];
+    return `
+      <div class="modal-backdrop" data-close-modal="1">
+        <div class="modal" onclick="event.stopPropagation()">
+          <div class="modal-handle"></div>
+          <div class="modal-header">
+            <div class="modal-title">Historique des paiements</div>
+            <button class="close-x" data-close-modal="1">✕</button>
+          </div>
+          <div style="font-size:13px;color:var(--sage);margin-bottom:6px;">${c.prenom} ${c.nom}${abo ? ' · '+abo.label : ''}</div>
+          <div class="card" style="margin-top:8px;">
+            ${periodes.map(per=>{
+              const p = getPaiement(c.id, per.key);
+              const paye = p && p.paye;
+              const hasDate = p && p.horodatage;
+              const dateLabel = hasDate ? formatHorodatage(p.horodatage, p.hasTime !== false) : '';
+              return `
+                <div class="pay-row">
+                  <div style="flex:1;">
+                    <div class="pname">${per.label}</div>
+                    ${per.range ? `<div class="psub" style="margin-top:1px;">${per.range}</div>` : ''}
+                    <div class="pay-date-row">
+                      <span style="color:${paye?'var(--hunter)':'var(--sage)'};${paye?'font-weight:600;':''}">${paye ? 'Payé le '+(dateLabel||'—') : (dateLabel ? 'Dernier paiement : '+dateLabel : 'Aucune date enregistrée')}</span>
+                      <button type="button" class="icon-btn" style="font-size:12px;padding:2px 4px;" data-edit-paydate="${c.id}" data-mois="${per.key}" title="Modifier la date">✎</button>
+                    </div>
+                  </div>
+                  <button class="toggle ${paye?'on':''}" data-toggle-pay="${c.id}" data-mois="${per.key}"><span class="knob"></span></button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      </div>
+    `;
   }
 
   function renderTimeEditModal(data){
     const c = state.cavaliers.find(x=>x.id===data.cavalierId);
     const dateObj = new Date(data.date+'T00:00:00');
     const dateLabel = dateObj.toLocaleDateString('fr-FR', {weekday:'long', day:'numeric', month:'long'});
+    const statut = data.statut || 'present';
     return `
       <div class="modal-backdrop" data-close-modal="1" style="align-items:center;">
         <div class="modal" onclick="event.stopPropagation()" style="border-radius:20px;max-width:340px;margin:0 20px;">
           <div class="modal-header">
-            <div class="modal-title">Heure de la séance</div>
+            <div class="modal-title">Séance du jour</div>
             <button class="close-x" data-close-modal="1">✕</button>
           </div>
-          <div style="font-size:13px;color:var(--sage);margin-bottom:6px;text-transform:capitalize;">${c ? c.prenom+' '+c.nom+' · ' : ''}${dateLabel}</div>
+          <div style="font-size:13px;color:var(--sage);margin-bottom:12px;text-transform:capitalize;">${c ? c.prenom+' '+c.nom+' · ' : ''}${dateLabel}</div>
           <form id="time-edit-form">
-            <label>Heure (HH:MM)</label>
-            <input name="heure" id="time-edit-input" type="text" inputmode="numeric" maxlength="5" placeholder="--:--" value="${data.heure||''}" autofocus style="font-size:20px;text-align:center;letter-spacing:2px;">
+            <label>Statut</label>
+            <div class="choice-row">
+              <div class="choice ${statut==='present'?'active':''}" data-choice="statut" data-val="present">Présent</div>
+              <div class="choice ${statut==='absent'?'active':''}" data-choice="statut" data-val="absent">Absent</div>
+            </div>
+            <input type="hidden" name="statutVal" value="${statut}">
+            <div id="heure-field" style="${statut==='absent'?'display:none;':''}">
+              <label>Heure (HH:MM)</label>
+              <input name="heure" id="time-edit-input" type="text" inputmode="numeric" maxlength="5" placeholder="--:--" value="${data.heure||''}" style="font-size:20px;text-align:center;letter-spacing:2px;">
+            </div>
+            <div id="absent-note" style="${statut==='present'?'display:none;':''}font-size:12px;color:var(--rust);background:var(--rust-light);padding:8px 10px;border-radius:8px;margin-top:4px;">
+              La séance est comptabilisée mais le cavalier ne s'est pas présenté.
+            </div>
             <div style="display:flex;gap:10px;margin-top:22px;">
               <button type="submit" class="btn btn-primary" style="flex:1;">Enregistrer</button>
             </div>
-            ${data.isNew ? '' : `<button type="button" class="btn btn-danger" style="width:100%;margin-top:8px;background:var(--rust-light);" data-remove-pointage="1">Retirer la présence</button>`}
+            ${data.isNew ? '' : `<button type="button" class="btn btn-danger" style="width:100%;margin-top:8px;background:var(--rust-light);" data-remove-pointage="1">Retirer la séance</button>`}
           </form>
         </div>
       </div>
@@ -880,18 +1759,22 @@
   function renderFicheView(c){
     const abo = ABONNEMENTS[c.abonnement];
     const arr = ARRANGEMENTS[c.arrangement||'aucun'];
-    const moisActuel = currentMonthKey(0);
-    const p = getPaiement(c.id, moisActuel);
+    const periode = getCavalierPaiementPeriode(c);
+    const p = getPaiement(c.id, periode.key);
     const paye = p && p.paye;
     const annee = new Date().getFullYear();
     const a = getAssurance(c.id, annee);
     const assurOk = a && a.paye;
+    const mesGroupes = getGroupesForCavalier(c.id);
     return `
       <div class="modal-backdrop" data-close-modal="1">
         <div class="modal" onclick="event.stopPropagation()">
           <div class="modal-handle"></div>
           <div class="modal-header">
-            <div class="modal-title">${c.prenom} ${c.nom}</div>
+            <div style="display:flex;align-items:center;gap:12px;">
+              <div class="avatar" style="width:48px;height:48px;font-size:17px;">${avatarInner(c)}</div>
+              <div class="modal-title">${c.prenom} ${c.nom}</div>
+            </div>
             <button class="close-x" data-close-modal="1">✕</button>
           </div>
           <div class="fiche-badges" style="margin-bottom:10px;">
@@ -909,6 +1792,17 @@
           <div style="font-size:14px;">${abo ? abo.label + ' — ' + (c.prix != null ? c.prix : abo.prix) + ' ' + CURRENCY + '/mois' : '—'}</div>
           <label>Arrangement cheval</label>
           <div style="font-size:14px;">${arr.label}${c.chevalNom ? ' · '+c.chevalNom : ''}</div>
+          <label>Groupe(s)</label>
+          ${mesGroupes.length===0 ? `<div style="font-size:14px;color:var(--sage);">Aucun groupe</div>` : `
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:2px;">
+              ${mesGroupes.map(g=>{
+                const coach = getCoach(g.coachId);
+                const joursLabel = (g.jours&&g.jours.length) ? g.jours.slice().sort((x,y)=>x-y).map(i=>JOURS_COURTS[i]).join(', ') : '';
+                const schedule = [joursLabel, g.heure].filter(Boolean).join(' · ');
+                return `<span class="chip" style="padding:4px 10px;font-size:11.5px;" title="${coach?coach.prenom+' '+coach.nom:''}${schedule?' · '+schedule:''}">${g.nom}${coach ? ' · '+coach.prenom+' '+coach.nom : ''}</span>`;
+              }).join('')}
+            </div>
+          `}
           <div style="display:flex;gap:10px;margin-top:22px;">
             <button class="btn btn-ghost" style="flex:1;" data-edit-fiche="${c.id}">Modifier</button>
             <button class="btn btn-danger" style="flex:1;background:var(--rust-light);" data-delete-fiche="${c.id}">Supprimer</button>
@@ -920,7 +1814,7 @@
 
   function renderFicheEdit(c){
     const isNew = !c.id;
-    const cav = isNew ? {id:'', nom:'', prenom:'', telephone:'', dateNaissance:'', dateInscription:'', abonnement:'4', arrangement:'aucun', chevalNom:'', prix:null} : c;
+    const cav = isNew ? {id:'', nom:'', prenom:'', telephone:'', dateNaissance:'', dateInscription:'', abonnement:'4', arrangement:'aucun', chevalNom:'', prix:null, prixPension:null} : c;
     return `
       <div class="modal-backdrop" data-close-modal="1">
         <div class="modal" onclick="event.stopPropagation()">
@@ -931,6 +1825,15 @@
           </div>
           <form id="fiche-form">
             <div id="form-error" style="display:none;background:var(--rust-light);color:var(--rust);font-size:13px;font-weight:600;padding:10px 12px;border-radius:8px;margin-bottom:12px;"></div>
+            <div style="display:flex;flex-direction:column;align-items:center;gap:8px;margin-bottom:16px;">
+              <div class="avatar" id="fiche-photo-preview" style="width:76px;height:76px;font-size:26px;cursor:pointer;">${cav.photo ? `<img src="${cav.photo}" alt="">` : initials(cav.nom,cav.prenom)}</div>
+              <input type="file" id="fiche-photo-input" accept="image/*" style="display:none;">
+              <div style="display:flex;gap:8px;">
+                <button type="button" class="btn btn-ghost" id="fiche-photo-btn" style="padding:6px 14px;font-size:12px;">${cav.photo ? 'Changer la photo' : '+ Ajouter une photo'}</button>
+                ${cav.photo ? `<button type="button" class="btn btn-danger" id="fiche-photo-remove" style="padding:6px 14px;font-size:12px;background:var(--rust-light);">Retirer</button>` : ''}
+              </div>
+              <input type="hidden" name="photo" id="fiche-photo-hidden" value="${cav.photo||''}">
+            </div>
             <label>Prénom</label>
             <input name="prenom" value="${cav.prenom}">
             <label>Nom</label>
@@ -957,6 +1860,25 @@
             </select>
             <label>Nom du cheval (optionnel)</label>
             <input name="chevalNom" value="${cav.chevalNom||''}">
+            <label>Prix pension (${CURRENCY}/mois)</label>
+            <input name="prixPension" id="prix-pension-input" type="number" min="0" step="10" value="${cav.prixPension != null ? cav.prixPension : ARRANGEMENTS[cav.arrangement||'aucun'].prix}">
+            <label>Groupe(s)</label>
+            ${state.groupes.length===0 ? `<div style="font-size:12px;color:var(--sage);margin-top:6px;">Aucun groupe créé pour le moment. Va dans l'onglet « Groupes » pour en créer un.</div>` : `
+              <div class="cavalier-checklist">
+                ${state.groupes.slice().sort((a,b)=>a.nom.localeCompare(b.nom)).map(g=>{
+                  const coach = getCoach(g.coachId);
+                  const joursLabel = (g.jours&&g.jours.length) ? g.jours.slice().sort((x,y)=>x-y).map(i=>JOURS_COURTS[i]).join(', ') : '';
+                  const schedule = [joursLabel, g.heure].filter(Boolean).join(' · ');
+                  const checked = !isNew && (g.cavalierIds||[]).includes(cav.id);
+                  return `
+                    <div class="cavalier-check-row">
+                      <input type="checkbox" id="grpchk-${g.id}" name="groupeIds" value="${g.id}" ${checked?'checked':''}>
+                      <label for="grpchk-${g.id}">${g.nom}${coach ? ' · '+coach.prenom+' '+coach.nom : ''}${schedule ? ' · '+schedule : ''}</label>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `}
             <input type="hidden" name="abonnementVal" value="${cav.abonnement}">
             <input type="hidden" name="id" value="${cav.id}">
             <button type="submit" class="btn btn-primary" style="margin-top:22px;">Enregistrer la fiche</button>
@@ -967,7 +1889,6 @@
   }
 
   function generatePrintReport(){
-    const mois = currentMonthKey(0);
     const annee = new Date().getFullYear();
     const dateStr = new Date().toLocaleDateString('fr-FR', {day:'numeric', month:'long', year:'numeric'});
     const list = state.cavaliers.slice().sort((a,b)=>(a.nom+a.prenom).localeCompare(b.nom+b.prenom));
@@ -975,7 +1896,8 @@
     let rows = '';
     list.forEach(c=>{
       const abo = ABONNEMENTS[c.abonnement];
-      const p = getPaiement(c.id, mois);
+      const periode = getCavalierPaiementPeriode(c);
+      const p = getPaiement(c.id, periode.key);
       const paye = p && p.paye;
       const a = getAssurance(c.id, annee);
       const assurOk = a && a.paye;
@@ -987,24 +1909,25 @@
           <td>${abo ? abo.label : '—'}</td>
           <td>${c.prix != null ? c.prix : (abo?abo.prix:'—')} ${CURRENCY}</td>
           <td>${arr.label}${c.chevalNom ? ' ('+c.chevalNom+')' : ''}</td>
+          <td>${periode.label}</td>
           <td class="${paye?'tag-ok':'tag-bad'}">${paye?'Payé':'Impayé'}</td>
           <td class="${assurOk?'tag-ok':'tag-bad'}">${assurOk?'Assurée':'Non assurée'}</td>
         </tr>
       `;
     });
     if(list.length===0){
-      rows = `<tr><td colspan="7" style="text-align:center;color:#999;">Aucun cavalier enregistré</td></tr>`;
+      rows = `<tr><td colspan="8" style="text-align:center;color:#999;">Aucun cavalier enregistré</td></tr>`;
     }
 
     const html = `
       <h1>Association Équestre Elyssa</h1>
-      <div class="print-sub">Rapport du club — généré le ${dateStr} · Paiements du mois de ${monthLabel(mois)} · Assurance cycle ${annee}</div>
+      <div class="print-sub">Rapport du club — généré le ${dateStr} · Paiements par abonnement en cours · Assurance cycle ${annee}</div>
       <div class="print-section-title">Liste des cavaliers (${list.length})</div>
       <table>
         <thead>
           <tr>
             <th>Cavalier</th><th>Téléphone</th><th>Abonnement</th><th>Prix</th>
-            <th>Arrangement cheval</th><th>Paiement ${monthLabel(mois)}</th><th>Assurance ${annee}</th>
+            <th>Arrangement cheval</th><th>Période</th><th>Paiement</th><th>Assurance ${annee}</th>
           </tr>
         </thead>
         <tbody>${rows}</tbody>
@@ -1040,6 +1963,7 @@
           state.cavaliers = state.cavaliers.filter(x=>x.id!==el.dataset.deleteFiche);
           state.paiements = state.paiements.filter(p=>p.cavalierId!==el.dataset.deleteFiche);
           state.assurances = state.assurances.filter(a=>a.cavalierId!==el.dataset.deleteFiche);
+          state.groupes.forEach(g=>{ g.cavalierIds = (g.cavalierIds||[]).filter(id=>id!==el.dataset.deleteFiche); });
           ui.modal = null;
           saveState(); render();
         }
@@ -1051,22 +1975,32 @@
     document.querySelectorAll('[data-week]').forEach(el=>{
       el.onclick = ()=>{ ui.weekOffset += parseInt(el.dataset.week,10); render(); };
     });
+    document.querySelectorAll('[data-open-presence]').forEach(el=>{
+      el.onclick = ()=>{
+        ui.presenceCavalierId = el.dataset.openPresence;
+        ui.presenceMonthOffset = 0;
+        render();
+      };
+    });
+    document.querySelectorAll('[data-back-presence]').forEach(el=>{
+      el.onclick = ()=>{ ui.presenceCavalierId = null; render(); };
+    });
+    document.querySelectorAll('[data-presence-month]').forEach(el=>{
+      el.onclick = ()=>{ ui.presenceMonthOffset += parseInt(el.dataset.presenceMonth,10); render(); };
+    });
     document.querySelectorAll('[data-toggle-pointage]').forEach(el=>{
       el.onclick = ()=>{
         const cavalierId = el.dataset.togglePointage, date = el.dataset.date;
-        if(hasPointage(cavalierId, date)){
-          togglePointage(cavalierId, date); // present -> remove directly
-        } else {
-          ui.modal = {type:'time-edit', data:{cavalierId, date, heure:'', isNew:true}};
-          render();
-        }
+        const rec = getPointageRecord(cavalierId, date);
+        ui.modal = {type:'time-edit', data:{cavalierId, date, heure: rec?rec.heure:'', statut: rec ? (rec.statut||'present') : 'present', isNew: !rec}};
+        render();
       };
     });
     document.querySelectorAll('[data-edit-time]').forEach(el=>{
       el.onclick = ()=>{
         const cavalierId = el.dataset.editTime, date = el.dataset.dateEdit;
         const rec = getPointageRecord(cavalierId, date);
-        ui.modal = {type:'time-edit', data:{cavalierId, date, heure: rec?rec.heure:'', isNew:false}};
+        ui.modal = {type:'time-edit', data:{cavalierId, date, heure: rec?rec.heure:'', statut: rec ? (rec.statut||'present') : 'present', isNew: !rec}};
         render();
       };
     });
@@ -1075,6 +2009,46 @@
         const id = el.dataset.togglePay, mois = el.dataset.mois;
         const p = getPaiement(id, mois);
         setPaiement(id, mois, !(p && p.paye));
+      };
+    });
+    document.querySelectorAll('[data-edit-paydate]').forEach(el=>{
+      el.onclick = ()=>{
+        ui.modal = {type:'paiement-date-edit', data:{cavalierId: el.dataset.editPaydate, mois: el.dataset.mois}};
+        render();
+      };
+    });
+    document.querySelectorAll('[data-pension-month]').forEach(el=>{
+      el.onclick = ()=>{ ui.pensionMonthOffset += parseInt(el.dataset.pensionMonth,10); render(); };
+    });
+    document.querySelectorAll('[data-toggle-pension]').forEach(el=>{
+      el.onclick = ()=>{
+        const id = el.dataset.togglePension, mois = el.dataset.mois;
+        const p = getPensionPaiement(id, mois);
+        setPensionPaiement(id, mois, !(p && p.paye));
+      };
+    });
+    document.querySelectorAll('[data-edit-pensiondate]').forEach(el=>{
+      el.onclick = ()=>{
+        ui.modal = {type:'pension-date-edit', data:{cavalierId: el.dataset.editPensiondate, mois: el.dataset.mois}};
+        render();
+      };
+    });
+    document.querySelectorAll('[data-edit-pensionprix]').forEach(el=>{
+      el.onclick = ()=>{
+        ui.modal = {type:'pension-prix-edit', data:{cavalierId: el.dataset.editPensionprix}};
+        render();
+      };
+    });
+    document.querySelectorAll('[data-view-pension-historique]').forEach(el=>{
+      el.onclick = ()=>{
+        ui.modal = {type:'pension-historique', data:{cavalierId: el.dataset.viewPensionHistorique}};
+        render();
+      };
+    });
+    document.querySelectorAll('[data-view-paiement-historique]').forEach(el=>{
+      el.onclick = ()=>{
+        ui.modal = {type:'paiement-historique', data:{cavalierId: el.dataset.viewPaiementHistorique}};
+        render();
       };
     });
     document.querySelectorAll('[data-toggle-ins]').forEach(el=>{
@@ -1092,6 +2066,10 @@
     if(searchInputPaiements){
       searchInputPaiements.oninput = (e)=>{ ui.searchPaiements = e.target.value; renderKeepFocus('search-input-paiements'); };
     }
+    const searchInputPresence = document.getElementById('search-input-presence');
+    if(searchInputPresence){
+      searchInputPresence.oninput = (e)=>{ ui.presenceSearch = e.target.value; renderKeepFocus('search-input-presence'); };
+    }
     const exportPdfBtn = document.querySelector('[data-export-pdf]');
     if(exportPdfBtn){
       exportPdfBtn.onclick = ()=>{
@@ -1102,7 +2080,7 @@
     const exportBtn = document.querySelector('[data-export]');
     if(exportBtn){
       exportBtn.onclick = ()=>{
-        const data = JSON.stringify({cavaliers:state.cavaliers, paiements:state.paiements, assurances:state.assurances}, null, 2);
+        const data = JSON.stringify({cavaliers:state.cavaliers, paiements:state.paiements, assurances:state.assurances, pointages:state.pointages, coachs:state.coachs, groupes:state.groupes, pensionPaiements:state.pensionPaiements}, null, 2);
         const blob = new Blob([data], {type:'application/json'});
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -1129,6 +2107,10 @@
               state.cavaliers = parsed.cavaliers || [];
               state.paiements = parsed.paiements || [];
               state.assurances = parsed.assurances || [];
+              state.pointages = parsed.pointages || [];
+              state.coachs = parsed.coachs || [];
+              state.groupes = parsed.groupes || [];
+              state.pensionPaiements = parsed.pensionPaiements || [];
               saveState(); render();
             }
           }catch(err){
@@ -1138,6 +2120,135 @@
         reader.readAsText(file);
       };
     }
+    document.querySelectorAll('[data-edit-coach]').forEach(el=>{
+      el.onclick = ()=>{
+        const coach = getCoach(el.dataset.editCoach);
+        ui.modal = {type:'coach-edit', data: coach ? {...coach} : {}};
+        render();
+      };
+    });
+    document.querySelectorAll('[data-delete-coach]').forEach(el=>{
+      el.onclick = ()=>{
+        if(confirm('Supprimer ce coach et tous ses groupes ?')){
+          const coachId = el.dataset.deleteCoach;
+          state.coachs = state.coachs.filter(x=>x.id!==coachId);
+          state.groupes = state.groupes.filter(g=>g.coachId!==coachId);
+          saveState(); render();
+        }
+      };
+    });
+    document.querySelectorAll('[data-add-groupe]').forEach(el=>{
+      el.onclick = ()=>{
+        ui.modal = {type:'groupe-edit', data:{coachId: el.dataset.addGroupe, cavalierIds:[], jours:[], heure:''}};
+        render();
+      };
+    });
+    document.querySelectorAll('[data-view-groupe]').forEach(el=>{
+      el.onclick = ()=>{
+        const g = getGroupe(el.dataset.viewGroupe);
+        if(g) ui.modal = {type:'groupe-view', data:g};
+        render();
+      };
+    });
+    document.querySelectorAll('[data-edit-groupe]').forEach(el=>{
+      el.onclick = ()=>{
+        const g = getGroupe(el.dataset.editGroupe);
+        if(g) ui.modal = {type:'groupe-edit', data:{...g, cavalierIds:[...(g.cavalierIds||[])], jours:[...(g.jours||[])]}};
+        render();
+      };
+    });
+    document.querySelectorAll('[data-delete-groupe]').forEach(el=>{
+      el.onclick = ()=>{
+        if(confirm('Supprimer définitivement ce groupe ?')){
+          state.groupes = state.groupes.filter(x=>x.id!==el.dataset.deleteGroupe);
+          ui.modal = null;
+          saveState(); render();
+        }
+      };
+    });
+    const coachForm = document.getElementById('coach-form');
+    if(coachForm){
+      coachForm.onsubmit = (e)=>{
+        e.preventDefault();
+        const fd = new FormData(coachForm);
+        const prenom = fd.get('prenom').trim();
+        const nom = fd.get('nom').trim();
+        const errorBox = document.getElementById('coach-form-error');
+        if(!prenom || !nom){
+          if(errorBox){ errorBox.textContent = 'Merci de renseigner au moins le prénom et le nom du coach.'; errorBox.style.display = 'block'; }
+          return;
+        }
+        const id = fd.get('id');
+        const coach = {
+          id: id || uidCoach(),
+          prenom, nom,
+          telephone: fd.get('telephone').trim(),
+          specialite: fd.get('specialite').trim(),
+        };
+        const idx = state.coachs.findIndex(x=>x.id===id);
+        if(idx>=0) state.coachs[idx] = coach;
+        else state.coachs.push(coach);
+        ui.modal = null;
+        saveState(); render();
+      };
+    }
+    const groupeForm = document.getElementById('groupe-form');
+    if(groupeForm){
+      const groupeHeureInput = document.getElementById('groupe-heure-input');
+      if(groupeHeureInput){
+        groupeHeureInput.oninput = (e)=>{
+          let digits = e.target.value.replace(/\D/g,'').slice(0,4);
+          let formatted = digits;
+          if(digits.length > 2){
+            formatted = digits.slice(0,2) + ':' + digits.slice(2);
+          }
+          e.target.value = formatted;
+        };
+      }
+      const groupeCavalierSearch = document.getElementById('groupe-cavalier-search');
+      if(groupeCavalierSearch){
+        groupeCavalierSearch.oninput = (e)=>{
+          const q = e.target.value.trim().toLowerCase();
+          const rows = groupeForm.querySelectorAll('.cavalier-check-row');
+          let anyVisible = false;
+          rows.forEach(row=>{
+            const match = !q || row.dataset.cavalierName.includes(q);
+            row.style.display = match ? '' : 'none';
+            if(match) anyVisible = true;
+          });
+          const noResult = document.getElementById('groupe-cavalier-noresult');
+          if(noResult) noResult.style.display = anyVisible ? 'none' : 'block';
+        };
+      }
+      groupeForm.onsubmit = (e)=>{
+        e.preventDefault();
+        const fd = new FormData(groupeForm);
+        const nom = fd.get('nom').trim();
+        if(!nom){ return; }
+        const id = fd.get('id');
+        const coachId = fd.get('coachId');
+        const heure = fd.get('heure').trim();
+        const joursVal = fd.get('joursVal') || '';
+        const jours = joursVal.split(',').filter(x=>x!=='').map(x=>parseInt(x,10));
+        const cavalierIds = Array.from(groupeForm.querySelectorAll('.cavalier-checklist input[type="checkbox"]:checked')).map(x=>x.value);
+        const groupe = { id: id || uidGroupe(), nom, coachId, cavalierIds, jours, heure };
+        const idx = state.groupes.findIndex(x=>x.id===id);
+        if(idx>=0) state.groupes[idx] = groupe;
+        else state.groupes.push(groupe);
+        ui.modal = null;
+        saveState(); render();
+      };
+    }
+    document.querySelectorAll('[data-day-toggle]').forEach(el=>{
+      el.onclick = ()=>{
+        el.classList.toggle('active');
+        const hidden = document.querySelector('input[name="joursVal"]');
+        if(hidden){
+          const selected = Array.from(document.querySelectorAll('.day-choice.active')).map(x=>x.dataset.dayToggle);
+          hidden.value = selected.join(',');
+        }
+      };
+    });
     document.querySelectorAll('[data-choice]').forEach(el=>{
       el.onclick = ()=>{
         const group = el.dataset.choice, val = el.dataset.val;
@@ -1149,10 +2260,66 @@
           const prixInput = document.getElementById('prix-input');
           if(prixInput) prixInput.value = el.dataset.prix;
         }
+        if(group==='statut'){
+          const heureField = document.getElementById('heure-field');
+          const absentNote = document.getElementById('absent-note');
+          if(heureField) heureField.style.display = val==='absent' ? 'none' : '';
+          if(absentNote) absentNote.style.display = val==='present' ? 'none' : '';
+        }
       };
     });
+    const arrangementSelect = document.getElementById('arrangement-select');
+    if(arrangementSelect){
+      arrangementSelect.onchange = (e)=>{
+        const prixPensionInput = document.getElementById('prix-pension-input');
+        if(prixPensionInput) prixPensionInput.value = ARRANGEMENTS[e.target.value].prix;
+      };
+    }
     const form = document.getElementById('fiche-form');
     if(form){
+      const photoPreview = document.getElementById('fiche-photo-preview');
+      const photoInput = document.getElementById('fiche-photo-input');
+      const photoHidden = document.getElementById('fiche-photo-hidden');
+      const photoBtn = document.getElementById('fiche-photo-btn');
+      const photoRemoveBtn = document.getElementById('fiche-photo-remove');
+      const openPhotoPicker = ()=>{ if(photoInput) photoInput.click(); };
+      if(photoPreview) photoPreview.onclick = openPhotoPicker;
+      if(photoBtn) photoBtn.onclick = openPhotoPicker;
+      if(photoInput){
+        photoInput.onchange = (e)=>{
+          const file = e.target.files[0];
+          if(!file) return;
+          const reader = new FileReader();
+          reader.onload = (ev)=>{
+            const img = new Image();
+            img.onload = ()=>{
+              const maxSize = 300;
+              let w = img.width, h = img.height;
+              if(w>h){ if(w>maxSize){ h = Math.round(h*maxSize/w); w = maxSize; } }
+              else { if(h>maxSize){ w = Math.round(w*maxSize/h); h = maxSize; } }
+              const canvas = document.createElement('canvas');
+              canvas.width = w; canvas.height = h;
+              canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+              const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+              if(photoHidden) photoHidden.value = dataUrl;
+              if(photoPreview) photoPreview.innerHTML = `<img src="${dataUrl}" alt="">`;
+              if(photoBtn) photoBtn.textContent = 'Changer la photo';
+            };
+            img.src = ev.target.result;
+          };
+          reader.readAsDataURL(file);
+        };
+      }
+      if(photoRemoveBtn){
+        photoRemoveBtn.onclick = ()=>{
+          if(photoHidden) photoHidden.value = '';
+          if(photoInput) photoInput.value = '';
+          const fdTmp = new FormData(form);
+          if(photoPreview) photoPreview.innerHTML = initials(fdTmp.get('nom'), fdTmp.get('prenom'));
+          if(photoBtn) photoBtn.textContent = '+ Ajouter une photo';
+          photoRemoveBtn.remove();
+        };
+      }
       form.onsubmit = (e)=>{
         e.preventDefault();
         const fd = new FormData(form);
@@ -1167,6 +2334,7 @@
         }
         const id = fd.get('id') || uid();
         const prixVal = parseFloat(fd.get('prix'));
+        const prixPensionVal = parseFloat(fd.get('prixPension'));
         const cavalier = {
           id,
           prenom,
@@ -1178,10 +2346,19 @@
           prix: isNaN(prixVal) ? ABONNEMENTS[fd.get('abonnementVal')].prix : prixVal,
           arrangement: fd.get('arrangement'),
           chevalNom: (fd.get('chevalNom')||'').trim(),
+          prixPension: isNaN(prixPensionVal) ? ARRANGEMENTS[fd.get('arrangement')].prix : prixPensionVal,
+          photo: (fd.get('photo')||'').trim(),
         };
         const idx = state.cavaliers.findIndex(x=>x.id===id);
         if(idx>=0) state.cavaliers[idx] = cavalier;
         else state.cavaliers.push(cavalier);
+        const selectedGroupeIds = Array.from(form.querySelectorAll('input[name="groupeIds"]:checked')).map(x=>x.value);
+        state.groupes.forEach(g=>{
+          const has = (g.cavalierIds||[]).includes(id);
+          const shouldHave = selectedGroupeIds.includes(g.id);
+          if(shouldHave && !has) g.cavalierIds = [...(g.cavalierIds||[]), id];
+          else if(!shouldHave && has) g.cavalierIds = (g.cavalierIds||[]).filter(x=>x!==id);
+        });
         ui.modal = null;
         saveState(); render();
       };
@@ -1202,11 +2379,14 @@
       }
       timeEditForm.onsubmit = (e)=>{
         e.preventDefault();
-        const heure = document.getElementById('time-edit-input').value.trim();
-        if(!getPointageRecord(cavalierId, date)){
-          state.pointages.push({cavalierId, date, heure});
+        const statutVal = document.querySelector('input[name="statutVal"]').value;
+        const heure = statutVal==='present' ? document.getElementById('time-edit-input').value.trim() : '';
+        const rec = getPointageRecord(cavalierId, date);
+        if(!rec){
+          state.pointages.push({cavalierId, date, heure, statut: statutVal});
         } else {
-          setPointageHeure(cavalierId, date, heure);
+          rec.statut = statutVal;
+          rec.heure = heure;
         }
         ui.modal = null;
         saveState(); render();
@@ -1220,6 +2400,85 @@
         };
       }
     }
+    const paydateForm = document.getElementById('paydate-form');
+    if(paydateForm){
+      const {cavalierId, mois} = ui.modal.data;
+      const paydateHeureInput = document.getElementById('paydate-heure-input');
+      if(paydateHeureInput){
+        paydateHeureInput.oninput = (e)=>{
+          let digits = e.target.value.replace(/\D/g,'').slice(0,4);
+          let formatted = digits;
+          if(digits.length > 2){
+            formatted = digits.slice(0,2) + ':' + digits.slice(2);
+          }
+          e.target.value = formatted;
+        };
+      }
+      paydateForm.onsubmit = (e)=>{
+        e.preventDefault();
+        const fd = new FormData(paydateForm);
+        const dateStr = fd.get('date');
+        const heureStr = fd.get('heure').trim();
+        if(!dateStr){ ui.modal = null; render(); return; }
+        setPaiementDate(cavalierId, mois, dateStr, heureStr);
+        ui.modal = null;
+        render();
+      };
+      const clearBtn = document.querySelector('[data-clear-paydate]');
+      if(clearBtn){
+        clearBtn.onclick = ()=>{
+          clearPaiementDate(cavalierId, mois);
+          ui.modal = null;
+          render();
+        };
+      }
+    }
+    const pensiondateForm = document.getElementById('pensiondate-form');
+    if(pensiondateForm){
+      const {cavalierId, mois} = ui.modal.data;
+      const pensiondateHeureInput = document.getElementById('pensiondate-heure-input');
+      if(pensiondateHeureInput){
+        pensiondateHeureInput.oninput = (e)=>{
+          let digits = e.target.value.replace(/\D/g,'').slice(0,4);
+          let formatted = digits;
+          if(digits.length > 2){
+            formatted = digits.slice(0,2) + ':' + digits.slice(2);
+          }
+          e.target.value = formatted;
+        };
+      }
+      pensiondateForm.onsubmit = (e)=>{
+        e.preventDefault();
+        const fd = new FormData(pensiondateForm);
+        const dateStr = fd.get('date');
+        const heureStr = fd.get('heure').trim();
+        if(!dateStr){ ui.modal = null; render(); return; }
+        setPensionPaiementDate(cavalierId, mois, dateStr, heureStr);
+        ui.modal = null;
+        render();
+      };
+      const clearPensionBtn = document.querySelector('[data-clear-pensiondate]');
+      if(clearPensionBtn){
+        clearPensionBtn.onclick = ()=>{
+          clearPensionPaiementDate(cavalierId, mois);
+          ui.modal = null;
+          render();
+        };
+      }
+    }
+    const pensionprixForm = document.getElementById('pensionprix-form');
+    if(pensionprixForm){
+      const {cavalierId} = ui.modal.data;
+      pensionprixForm.onsubmit = (e)=>{
+        e.preventDefault();
+        const fd = new FormData(pensionprixForm);
+        const prixVal = parseFloat(fd.get('prixPension'));
+        const c = state.cavaliers.find(x=>x.id===cavalierId);
+        if(c && !isNaN(prixVal)){ c.prixPension = prixVal; }
+        ui.modal = null;
+        saveState(); render();
+      };
+    }
   }
 
   function renderKeepFocus(inputId){
@@ -1229,7 +2488,8 @@
   }
 
   window.App = {
-    openNewFiche(){ ui.modal = {type:'fiche-edit', data:{}}; render(); }
+    openNewFiche(){ ui.modal = {type:'fiche-edit', data:{}}; render(); },
+    openNewCoach(){ ui.modal = {type:'coach-edit', data:{}}; render(); }
   };
 
   loadState();
