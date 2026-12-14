@@ -339,6 +339,12 @@
   .presence-row .pname{font-weight:600;font-size:14px;}
   .presence-row .psub{font-size:11px;color:var(--sage);margin-top:1px;}
   .presence-row .chev{color:var(--sage);font-size:16px;margin-left:4px;}
+  .presence-row.selected{
+    background:#F3E7D5;border-radius:12px;margin:0 -10px;padding:12px 10px;
+    border-bottom-color:transparent;box-shadow:inset 4px 0 0 var(--tan);
+  }
+  .presence-row.selected .pname{color:var(--hunter);}
+  .presence-row.selected .chev{color:var(--tan);}
 
   /* PRESENCE — fiche mensuelle */
   .presence-fiche-header{display:flex;align-items:center;gap:8px;margin-bottom:14px;}
@@ -493,6 +499,7 @@
     presenceCavalierId: null,
     presenceMonthOffset: 0,
     presenceSearch: '',
+    lastPresenceId: null, // dernier cavalier ouvert dans Présences (mis en valeur au retour)
     pensionMonthOffset: 0,
   };
 
@@ -618,28 +625,67 @@
     const dt = new Date(y, m-1+n, d);
     return toISODate(dt);
   }
-  function getSessionCyclesForCavalier(cavalierId, target){
-    if(!target || target<=0) return [];
+  // --- Historique des abonnements : [{abonnement, prix, depuis:'YYYY-MM-DD'}]
+  // Chaque cycle utilise l'abonnement en vigueur à sa 1ère séance ; un changement d'abonnement
+  // clôture le cycle en cours à la date d'effet, l'ancien reste dans l'historique.
+  function getAboHistory(c){
+    if(c && Array.isArray(c.aboHistory) && c.aboHistory.length){
+      return c.aboHistory.slice().sort((a,b)=>a.depuis.localeCompare(b.depuis));
+    }
+    return [{abonnement: c ? c.abonnement : null, prix: c ? c.prix : null, depuis:'0000-01-01'}];
+  }
+  function getAboEntryAt(c, dateISO){
+    const h = getAboHistory(c);
+    let cur = h[0];
+    for(const e of h){ if(e.depuis <= dateISO) cur = e; else break; }
+    return cur;
+  }
+  function nextAboChangeAfter(c, dateISO){
+    const e = getAboHistory(c).find(x => x.depuis > dateISO);
+    return e ? e.depuis : null;
+  }
+  function targetFromAbo(k){ return ABONNEMENTS[k] ? parseInt(k,10) : 0; }
+  function prixFromEntry(e){
+    if(!e) return null;
+    if(e.prix != null) return e.prix;
+    return ABONNEMENTS[e.abonnement] ? ABONNEMENTS[e.abonnement].prix : null;
+  }
+  function formatDateFR(iso){
+    const [y,m,d] = iso.split('-');
+    return `${d}/${m}/${y}`;
+  }
+
+  function getSessionCyclesForCavalier(cavalierId){
+    const c = state.cavaliers.find(x=>x.id===cavalierId);
+    if(!c) return [];
     const records = state.pointages.filter(p => p.cavalierId === cavalierId).slice().sort((a,b)=> a.date.localeCompare(b.date));
     const cycles = [];
     let i = 0;
     while(i < records.length){
       const startDate = records[i].date;
-      const endDateExclusive = addMonthISO(startDate, 1);
+      const entry = getAboEntryAt(c, startDate);
+      const target = targetFromAbo(entry.abonnement);
+      let endDateExclusive = addMonthISO(startDate, 1);
+      const change = nextAboChangeAfter(c, startDate);
+      const closedByChange = !!(change && change < endDateExclusive);
+      if(closedByChange) endDateExclusive = change;
       const group = [];
-      while(i < records.length && records[i].date < endDateExclusive && group.length < target){
+      while(i < records.length && records[i].date < endDateExclusive && (target<=0 || group.length < target)){
         group.push(records[i]);
         i++;
       }
       group.startDate = startDate;
       group.endDateExclusive = endDateExclusive;
-      group.quotaReached = group.length >= target;
+      group.target = target;
+      group.abonnement = entry.abonnement;
+      group.prix = prixFromEntry(entry);
+      group.closedByChange = closedByChange;
+      group.quotaReached = target>0 && group.length >= target;
       cycles.push(group);
     }
     return cycles;
   }
-  function getActiveCycleIndex(cycles, target){
-    if(!target || target<=0) return 0;
+  function getActiveCycleIndex(cycles){
     if(cycles.length===0) return 0;
     const last = cycles[cycles.length-1];
     const todayISO = toISODate(new Date());
@@ -663,8 +709,9 @@
     d.setDate(d.getDate()+n);
     return toISODate(d);
   }
-  function buildCycleView(cavalierId, target, cycleIndex){
-    const cycles = getSessionCyclesForCavalier(cavalierId, target);
+  function buildCycleView(cavalierId, _unused, cycleIndex){
+    const c = state.cavaliers.find(x=>x.id===cavalierId);
+    const cycles = getSessionCyclesForCavalier(cavalierId);
     const total = cycles.length;
     const clampedIndex = Math.max(0, Math.min(cycleIndex, total));
     const todayISO = toISODate(new Date());
@@ -699,7 +746,14 @@
       rangeStart = base;
       rangeEnd = base;
     }
-    return { cycles, total, cycleIndex: clampedIndex, records, isVirtual, complete, rangeStart, rangeEnd, monthEndInclusive };
+    let target, abonnement, prix, closedByChange = false;
+    if(!isVirtual){
+      target = records.target; abonnement = records.abonnement; prix = records.prix; closedByChange = records.closedByChange;
+    } else {
+      const entry = getAboEntryAt(c, rangeStart);
+      abonnement = entry.abonnement; target = targetFromAbo(abonnement); prix = prixFromEntry(entry);
+    }
+    return { cycles, total, cycleIndex: clampedIndex, records, isVirtual, complete, rangeStart, rangeEnd, monthEndInclusive, target, abonnement, prix, closedByChange };
   }
   function formatDateRangeShort(startISO, endISO){
     const start = startISO.split('-'), end = endISO.split('-');
@@ -765,12 +819,97 @@
   function getPensionPaiement(cavalierId, mois){
     return state.pensionPaiements.find(p => p.cavalierId === cavalierId && p.mois === mois);
   }
+  function pensionPrixFor(c){
+    if(!c) return 0;
+    return c.prixPension != null ? c.prixPension : ARRANGEMENTS[c.arrangement||'aucun'].prix;
+  }
+  function addMonthsKey(key, n){
+    const [y,m] = key.split('-').map(Number);
+    const d = new Date(y, m-1+n, 1);
+    return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0');
+  }
+  function firstUnpaidPensionMonth(c, fromKey){
+    let k = fromKey;
+    for(let i=0;i<60;i++){
+      const p = getPensionPaiement(c.id, k);
+      if(!p || !p.paye) return k;
+      k = addMonthsKey(k,1);
+    }
+    return k;
+  }
+  // Dernier mois payé sans interruption à partir de fromKey (null si fromKey n'est pas payé)
+  function pensionPaidUntil(c, fromKey){
+    const first = firstUnpaidPensionMonth(c, fromKey);
+    return first === fromKey ? null : addMonthsKey(first, -1);
+  }
   function setPensionPaiement(cavalierId, mois, paye){
     const horodatage = new Date().toISOString();
+    const c = state.cavaliers.find(x=>x.id===cavalierId);
     let p = getPensionPaiement(cavalierId, mois);
-    if(p){ p.paye = paye; p.horodatage = horodatage; p.hasTime = true; }
-    else { state.pensionPaiements.push({cavalierId, mois, paye, horodatage, hasTime:true}); }
+    if(p){
+      p.paye = paye; p.horodatage = horodatage; p.hasTime = true;
+      if(paye){ if(p.prix == null) p.prix = pensionPrixFor(c); }
+      else { delete p.avance; delete p.versements; }
+    }
+    else { state.pensionPaiements.push({cavalierId, mois, paye, horodatage, hasTime:true, prix: pensionPrixFor(c)}); }
     saveState(); render();
+  }
+  function pensionVerse(p){
+    if(!p) return 0;
+    if(Array.isArray(p.versements) && p.versements.length) return p.versements.reduce((a,v)=>a+(Number(v.montant)||0),0);
+    return 0;
+  }
+  // Répartit un montant sur les mois à partir de startKey : complète d'abord le reste du mois de départ,
+  // puis les mois suivants. Le dernier mois peut rester partiel (paiement en tranches).
+  function simulerPaiementPension(c, startKey, prixMois, montant){
+    const res = [];
+    let reste = montant, k = startKey;
+    for(let i=0; i<60 && reste>0.0001; i++){
+      const p = getPensionPaiement(c.id, k);
+      const hasVers = p && Array.isArray(p.versements) && p.versements.length;
+      const due = (hasVers && p.prix != null) ? p.prix : prixMois;
+      const already = (p && p.paye && !hasVers) ? due : pensionVerse(p);
+      const need = Math.max(0, due - already);
+      if(need > 0){
+        const give = Math.min(need, reste);
+        reste -= give;
+        res.push({key:k, due, already, give, full: already+give >= due});
+      }
+      k = addMonthsKey(k,1);
+    }
+    return {lignes: res, surplus: reste};
+  }
+  function enregistrerPaiementPension(cavalierId, startKey, prixMois, montant, dateStr){
+    const c = state.cavaliers.find(x=>x.id===cavalierId);
+    const sim = simulerPaiementPension(c, startKey, prixMois, montant);
+    const horodatage = new Date(dateStr+'T00:00:00').toISOString();
+    const multi = sim.lignes.length>1 ? {debut:startKey, mois:sim.lignes.length, total:montant} : null;
+    sim.lignes.forEach(l=>{
+      let p = getPensionPaiement(cavalierId, l.key);
+      if(!p){ p = {cavalierId, mois:l.key, paye:false}; state.pensionPaiements.push(p); }
+      if(!Array.isArray(p.versements)) p.versements = [];
+      p.prix = l.due;
+      p.versements.push({montant:l.give, date:dateStr});
+      p.paye = l.full;
+      p.horodatage = horodatage; p.hasTime = false;
+      if(multi) p.avance = multi; else delete p.avance;
+    });
+    saveState();
+  }
+  function pensionStatusText(p){
+    if(!p) return 'Aucune date enregistrée';
+    const dateLabel = p.horodatage ? formatHorodatage(p.horodatage, p.hasTime !== false) : '';
+    const vers = Array.isArray(p.versements) ? p.versements : [];
+    if(p.paye){
+      if(vers.length>1) return `Payé en ${vers.length} tranches (${vers.map(v=>v.montant+' le '+formatDateFR(v.date)).join(' + ')}) · ${p.prix} ${CURRENCY}`;
+      if(p.avance) return `Payé d'avance le ${dateLabel||'—'} · ${p.prix} ${CURRENCY}/mois (versement de ${p.avance.total} ${CURRENCY} pour ${p.avance.mois} mois)`;
+      return 'Payé le '+(dateLabel||'—')+(p.prix != null ? ' · '+p.prix+' '+CURRENCY : '');
+    }
+    if(vers.length){
+      const verse = pensionVerse(p);
+      return `Partiel : ${verse} / ${p.prix} ${CURRENCY} (${vers.map(v=>'tranche le '+formatDateFR(v.date)).join(', ')}) · reste ${p.prix-verse} ${CURRENCY}`;
+    }
+    return dateLabel ? 'Dernier paiement : '+dateLabel : 'Aucune date enregistrée';
   }
   function setPensionPaiementDate(cavalierId, mois, dateStr, heureStr){
     const hasTime = !!heureStr;
@@ -812,10 +951,25 @@
       const activeIdx = getActiveCycleIndex(cycles, target);
       const view = buildCycleView(c.id, target, activeIdx);
       const range = (view.records.length>0) ? formatDateRangeShort(view.rangeStart, view.rangeEnd) : '';
-      return { key: 'cycle-'+activeIdx, label: 'Abonnement n°'+(activeIdx+1), range, isCycle:true, cycleIndex:activeIdx };
+      return { key: 'cycle-'+activeIdx, label: 'Abonnement n°'+(activeIdx+1), range, isCycle:true, cycleIndex:activeIdx,
+               awaiting: view.isVirtual, abonnement: view.abonnement, prix: view.prix };
     }
     const mois = currentMonthKey(0);
-    return { key: mois, label: monthLabel(mois), range:'', isCycle:false };
+    return { key: mois, label: monthLabel(mois), range:'', isCycle:false, awaiting:false };
+  }
+  // Statut de paiement de l'abonnement en cours : 'paye' | 'attente' (1ère séance pas encore faite) | 'impaye'
+  function getPaiementStatut(c){
+    const periode = getCavalierPaiementPeriode(c);
+    const p = getPaiement(c.id, periode.key);
+    if(p && p.paye) return 'paye';
+    if(periode.awaiting) return 'attente';
+    return 'impaye';
+  }
+  function paiementBadge(c){
+    const s = getPaiementStatut(c);
+    if(s==='paye') return '<span class="badge ok">Abo. à jour</span>';
+    if(s==='attente') return '<span class="badge">En attente 1ʳᵉ séance</span>';
+    return '<span class="badge bad">Abo. impayé</span>';
   }
 
   function getAllPaiementPeriodesForCavalier(c){
@@ -828,7 +982,9 @@
       for(let i=0; i<=activeIdx; i++){
         const view = buildCycleView(c.id, target, i);
         const range = (view.records.length>0) ? formatDateRangeShort(view.rangeStart, view.rangeEnd) : '';
-        periodes.push({ key:'cycle-'+i, label:'Abonnement n°'+(i+1), range });
+        const aboLbl = ABONNEMENTS[view.abonnement] ? ABONNEMENTS[view.abonnement].label : '';
+        periodes.push({ key:'cycle-'+i, label:'Abonnement n°'+(i+1)+(aboLbl ? ' · '+aboLbl : ''), range,
+                        awaiting: view.isVirtual, closedByChange: view.closedByChange });
       }
     } else {
       const moisSet = new Set(
@@ -841,11 +997,7 @@
   }
 
   function unpaidThisMonth(){
-    return state.cavaliers.filter(c => {
-      const periode = getCavalierPaiementPeriode(c);
-      const p = getPaiement(c.id, periode.key);
-      return !p || !p.paye;
-    });
+    return state.cavaliers.filter(c => getPaiementStatut(c)==='impaye');
   }
   function unpaidInsuranceThisYear(){
     const annee = new Date().getFullYear();
@@ -1024,7 +1176,7 @@
               <div class="fiche-meta">${ABONNEMENTS[c.abonnement]?.label || 'Sans abonnement'}</div>
               <div class="fiche-badges">
                 <span class="badge tan">${arr.label}</span>
-                <span class="badge ${paye?'ok':'bad'}">${paye?'Abo. à jour':'Abo. impayé'}</span>
+                ${paiementBadge(c)}
                 <span class="badge ${assurOk?'ok':'bad'}">${assurOk?'Assuré':'Non assuré'}</span>
               </div>
             </div>
@@ -1061,16 +1213,24 @@
       const dateLabel = hasDate ? formatHorodatage(p.horodatage, p.hasTime !== false) : '';
       const allPeriodes = getAllPaiementPeriodesForCavalier(c);
       const unpaidCount = allPeriodes.filter(per=>{
+        if(per.awaiting) return false;
         const pp = getPaiement(c.id, per.key);
         return !pp || !pp.paye;
       }).length;
+      const perAbo = ABONNEMENTS[periode.abonnement] || abo;
+      const perPrix = periode.prix != null ? periode.prix : (c.prix != null ? c.prix : (abo ? abo.prix : null));
+      const statusText = paye
+        ? 'Payé le '+(dateLabel||'—')
+        : (periode.awaiting
+            ? (dateLabel ? 'Paiement anticipé noté : '+dateLabel : 'En attente de la 1ʳᵉ séance — pas encore dû')
+            : (dateLabel ? 'Dernier paiement : '+dateLabel : 'Aucune date enregistrée'));
       html += `
         <div class="pay-row">
           <div style="flex:1;">
             <div class="pname">${c.prenom} ${c.nom}</div>
-            <div class="psub">${abo ? abo.label + ' · ' + (c.prix != null ? c.prix : abo.prix) + ' ' + CURRENCY : 'Sans abonnement'} · ${periode.label}${periode.range ? ' ('+periode.range+')' : ''}</div>
+            <div class="psub">${perAbo ? perAbo.label + ' · ' + perPrix + ' ' + CURRENCY : 'Sans abonnement'} · ${periode.label}${periode.range ? ' ('+periode.range+')' : ''}</div>
             <div class="pay-date-row">
-              <span style="color:${paye?'var(--hunter)':'var(--sage)'};${paye?'font-weight:600;':''}">${paye ? 'Payé le '+(dateLabel||'—') : (dateLabel ? 'Dernier paiement : '+dateLabel : 'Aucune date enregistrée')}</span>
+              <span style="color:${paye?'var(--hunter)':'var(--sage)'};${paye?'font-weight:600;':''}">${statusText}</span>
               <button type="button" class="icon-btn" style="font-size:12px;padding:2px 4px;" data-edit-paydate="${c.id}" data-mois="${periode.key}" title="Modifier la date">✎</button>
             </div>
             ${allPeriodes.length>1 ? `
@@ -1144,14 +1304,16 @@
     const moisActuel = currentMonthKey(0);
     html += `<div class="card">`;
     list.forEach(c=>{
-      const abo = ABONNEMENTS[c.abonnement];
-      const target = abo ? parseInt(c.abonnement,10) : 0;
+      let abo = ABONNEMENTS[c.abonnement];
+      let target = abo ? parseInt(c.abonnement,10) : 0;
       let count = 0;
       if(target>0){
-        const cycles = getSessionCyclesForCavalier(c.id, target);
-        const activeIdx = getActiveCycleIndex(cycles, target);
-        const view = buildCycleView(c.id, target, activeIdx);
+        const cycles = getSessionCyclesForCavalier(c.id);
+        const activeIdx = getActiveCycleIndex(cycles);
+        const view = buildCycleView(c.id, null, activeIdx);
         count = view.records.length;
+        target = view.target || target;
+        abo = ABONNEMENTS[view.abonnement] || abo;
       }
       const done = target>0 && count===target;
       const exceeded = target>0 && count>target;
@@ -1160,7 +1322,7 @@
       else if(done) progressClass = 'done';
       else if(count===0 && target>0) progressClass = 'behind';
       html += `
-        <div class="presence-row" data-open-presence="${c.id}">
+        <div class="presence-row ${ui.lastPresenceId===c.id?'selected':''}" id="presence-row-${c.id}" data-open-presence="${c.id}">
           <div class="avatar">${avatarInner(c)}</div>
           <div style="flex:1;">
             <div class="pname">${c.prenom} ${c.nom}</div>
@@ -1178,7 +1340,8 @@
   function renderPresenceFiche(c){
     const mode = 'cycle';
     const abo = ABONNEMENTS[c.abonnement];
-    const target = abo ? parseInt(c.abonnement,10) : 0;
+    let target = abo ? parseInt(c.abonnement,10) : 0;
+    let shownAboKey = c.abonnement;
     const todayISO = toISODate(new Date());
 
     let dates, rangeLabel, presentCount, absentCount, count;
@@ -1204,6 +1367,8 @@
         ui.presenceMonthOffset = requestedIndex - activeIdx;
       }
       const view = buildCycleView(c.id, target, requestedIndex);
+      target = view.target || target;
+      shownAboKey = view.abonnement || shownAboKey;
       const narrowDates = getDateRangeInclusive(view.rangeStart, view.rangeEnd);
       presentCount = view.records.filter(r => (r.statut||'present')==='present').length;
       absentCount = view.records.filter(r => r.statut==='absent').length;
@@ -1214,7 +1379,7 @@
       rangeLabel = cycleRangeLabel(view);
       if(view.isVirtual) cycleStatusNote = `Nouvel abonnement (n°${view.cycleIndex+1}) — en attente de la 1ʳᵉ séance.`;
       else if(view.complete){
-        const reason = count>=target ? `quota atteint (${count}/${target})` : `mois écoulé (${count}/${target})`;
+        const reason = view.closedByChange && count<target ? `changement d'abonnement (${count}/${target})` : (count>=target ? `quota atteint (${count}/${target})` : `mois écoulé (${count}/${target})`);
         cycleStatusNote = `Abonnement n°${view.cycleIndex+1} terminé — ${reason} — la séance suivante démarrera l'abonnement n°${view.cycleIndex+2}.`;
         cycleStatusType = 'success';
       } else {
@@ -1287,7 +1452,7 @@
         <button type="button" class="back-btn" data-back-presence="1">‹</button>
         <div class="pf-title">
           <div class="pointage-name" style="font-size:15px;">${c.prenom} ${c.nom}</div>
-          <div class="pointage-goal">${c.abonnement ? 'Engagement : '+c.abonnement+'×/mois' : 'Aucun abonnement'}</div>
+          <div class="pointage-goal">${shownAboKey ? 'Engagement : '+shownAboKey+'×/mois' : 'Aucun abonnement'}</div>
         </div>
         <div class="pf-spacer"></div>
       </div>
@@ -1343,22 +1508,26 @@
       `;
       html += `<div class="card">`;
       list.forEach(c=>{
-        const prix = c.prixPension != null ? c.prixPension : ARRANGEMENTS[g].prix;
+        const prix = pensionPrixFor(c);
         const p = getPensionPaiement(c.id, mois);
         const paye = p && p.paye;
-        const hasDate = p && p.horodatage;
-        const dateLabel = hasDate ? formatHorodatage(p.horodatage, p.hasTime !== false) : '';
+        const until = pensionPaidUntil(c, mois);
         html += `
           <div class="pay-row">
             <div style="flex:1;">
-              <div class="pname">${c.prenom} ${c.nom}</div>
+              <div class="pname">${c.chevalNom ? c.chevalNom : 'Cheval sans nom'} <span style="font-weight:400;color:var(--sage);font-size:12px;">· ${c.prenom} ${c.nom}</span></div>
               <div class="psub">
-                ${c.chevalNom ? 'Cheval : ' + c.chevalNom : 'Nom du cheval non renseigné'} · ${prix} ${CURRENCY}/mois
-                <button type="button" class="icon-btn" style="font-size:12px;padding:2px 4px;" data-edit-pensionprix="${c.id}" title="Modifier le prix">✎</button>
+                Tarif du cheval : ${prix} ${CURRENCY}/mois
+                <button type="button" class="icon-btn" style="font-size:12px;padding:2px 4px;" data-edit-pensionprix="${c.id}" title="Modifier le tarif">✎</button>
               </div>
               <div class="pay-date-row">
-                <span style="color:${paye?'var(--hunter)':'var(--sage)'};${paye?'font-weight:600;':''}">${paye ? 'Payé le '+(dateLabel||'—') : (dateLabel ? 'Dernier paiement : '+dateLabel : 'Aucune date enregistrée')}</span>
+                <span style="color:${paye?'var(--hunter)':(pensionVerse(p)>0?'#8A5B2C':'var(--sage)')};${paye||pensionVerse(p)>0?'font-weight:600;':''}">${pensionStatusText(p)}</span>
                 <button type="button" class="icon-btn" style="font-size:12px;padding:2px 4px;" data-edit-pensiondate="${c.id}" data-mois="${mois}" title="Modifier la date">✎</button>
+              </div>
+              ${until && until !== mois ? `<div style="font-size:11px;font-weight:700;color:var(--hunter);margin-top:3px;">✓ Payé jusqu'à fin ${monthLabel(until)}</div>` : ''}
+              <div style="display:flex;gap:12px;margin-top:4px;">
+                <button type="button" class="icon-btn" style="font-size:11px;padding:2px 0;font-weight:700;color:var(--tan);" data-pension-avance="${c.id}" data-mois="${mois}">+ Paiement / avance</button>
+                <button type="button" class="icon-btn" style="font-size:11px;padding:2px 0;font-weight:700;" data-view-pension-historique="${c.id}">Historique</button>
               </div>
             </div>
             <button class="toggle ${paye?'on':''}" data-toggle-pension="${c.id}" data-mois="${mois}"><span class="knob"></span></button>
@@ -1566,6 +1735,7 @@
     if(ui.modal.type==='pension-date-edit') return renderPensionDateEditModal(ui.modal.data);
     if(ui.modal.type==='pension-prix-edit') return renderPensionPrixEditModal(ui.modal.data);
     if(ui.modal.type==='pension-historique') return renderPensionHistoriqueModal(ui.modal.data);
+    if(ui.modal.type==='pension-avance') return renderPensionAvanceModal(ui.modal.data);
     if(ui.modal.type==='paiement-historique') return renderPaiementHistoriqueModal(ui.modal.data);
     if(ui.modal.type==='confirm') return renderConfirmModal(ui.modal.data);
     return '';
@@ -1615,14 +1785,52 @@
       <div class="modal-backdrop" data-close-modal="1" style="align-items:center;">
         <div class="modal" onclick="event.stopPropagation()" style="border-radius:20px;max-width:340px;margin:0 20px;">
           <div class="modal-header">
-            <div class="modal-title">Prix de la pension</div>
+            <div class="modal-title">Tarif de pension du cheval</div>
             <button class="close-x" data-close-modal="1">✕</button>
           </div>
-          <div style="font-size:13px;color:var(--sage);margin-bottom:6px;">${c.prenom} ${c.nom} · ${arr.label}</div>
+          <div style="font-size:13px;color:var(--sage);margin-bottom:6px;">${c.chevalNom ? c.chevalNom+' · ' : ''}${c.prenom} ${c.nom} · ${arr.label}</div>
+          <div style="font-size:11px;color:var(--sage);margin-bottom:4px;">Les mois déjà payés gardent le tarif appliqué au moment du paiement.</div>
           <form id="pensionprix-form">
             <label>Prix mensuel (${CURRENCY})</label>
             <input name="prixPension" type="number" min="0" step="10" value="${prix}" autofocus>
             <button type="submit" class="btn btn-primary" style="margin-top:22px;width:100%;">Enregistrer</button>
+          </form>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderPensionAvanceModal(data){
+    const c = state.cavaliers.find(x=>x.id===data.cavalierId);
+    if(!c) return '';
+    const prix = pensionPrixFor(c);
+    const start = firstUnpaidPensionMonth(c, data.mois);
+    const choix = [1,2,3,6,12];
+    return `
+      <div class="modal-backdrop" data-close-modal="1" style="align-items:center;">
+        <div class="modal" onclick="event.stopPropagation()" style="border-radius:20px;max-width:360px;margin:0 20px;">
+          <div class="modal-header">
+            <div class="modal-title">Enregistrer un paiement</div>
+            <button class="close-x" data-close-modal="1">✕</button>
+          </div>
+          <div style="font-size:13px;color:var(--sage);margin-bottom:6px;">${c.chevalNom ? c.chevalNom+' · ' : ''}${c.prenom} ${c.nom}</div>
+          <form id="pensionavance-form" data-cavalier="${c.id}">
+            <label>À partir du mois</label>
+            <input name="debut" type="month" value="${start}">
+            <label>Prix par mois (${CURRENCY})</label>
+            <input name="prixMois" type="number" min="0" step="10" value="${prix}">
+            <label>Nombre de mois</label>
+            <div class="choice-row" style="flex-wrap:wrap;">
+              ${choix.map(n=>`<div class="choice ${n===1?'active':''}" data-avance-mois="${n}" style="flex:0 0 auto;min-width:48px;">${n}</div>`).join('')}
+            </div>
+            <input type="hidden" name="nbMois" value="1">
+            <label>Montant versé (${CURRENCY})</label>
+            <input name="montant" type="number" min="0" step="10" value="">
+            <div style="font-size:11px;color:var(--sage);margin-top:6px;line-height:1.4;">Mettez un montant plus petit pour un paiement en tranches : le reste sera affiché à payer.</div>
+            <label>Date du paiement</label>
+            <input name="date" type="date" value="${toISODate(new Date())}">
+            <div id="avance-recap" style="margin-top:14px;background:var(--cream-2);border-radius:10px;padding:10px 12px;font-size:12.5px;color:var(--hunter);line-height:1.6;"></div>
+            <button type="submit" class="btn btn-primary" style="margin-top:18px;width:100%;">Enregistrer le paiement</button>
           </form>
         </div>
       </div>
@@ -1642,7 +1850,8 @@
             <div class="modal-title">Historique de la pension</div>
             <button class="close-x" data-close-modal="1">✕</button>
           </div>
-          <div style="font-size:13px;color:var(--sage);margin-bottom:6px;">${c.prenom} ${c.nom} · ${arr.label}</div>
+          <div style="font-size:13px;color:var(--sage);margin-bottom:6px;">${c.chevalNom ? c.chevalNom+' · ' : ''}${c.prenom} ${c.nom} · ${arr.label} · ${pensionPrixFor(c)} ${CURRENCY}/mois</div>
+          <button type="button" class="btn btn-tan btn-sm" style="width:100%;margin-top:6px;" data-pension-avance="${c.id}" data-mois="${currentMonthKey(0)}">+ Paiement / avance</button>
           <div class="card" style="margin-top:8px;">
             ${periodes.map(per=>{
               const p = getPensionPaiement(c.id, per.key);
@@ -1652,9 +1861,9 @@
               return `
                 <div class="pay-row">
                   <div style="flex:1;">
-                    <div class="pname">${per.label}</div>
+                    <div class="pname">${per.label}${per.key > currentMonthKey(0) ? ' <span class="badge" style="font-size:10px;">à venir</span>' : ''}</div>
                     <div class="pay-date-row">
-                      <span style="color:${paye?'var(--hunter)':'var(--sage)'};${paye?'font-weight:600;':''}">${paye ? 'Payé le '+(dateLabel||'—') : (dateLabel ? 'Dernier paiement : '+dateLabel : 'Aucune date enregistrée')}</span>
+                      <span style="color:${paye?'var(--hunter)':(pensionVerse(p)>0?'#8A5B2C':'var(--sage)')};${paye||pensionVerse(p)>0?'font-weight:600;':''}">${pensionStatusText(p)}</span>
                       <button type="button" class="icon-btn" style="font-size:12px;padding:2px 4px;" data-edit-pensiondate="${c.id}" data-mois="${per.key}" title="Modifier la date">✎</button>
                     </div>
                   </div>
@@ -1722,9 +1931,9 @@
                 <div class="pay-row">
                   <div style="flex:1;">
                     <div class="pname">${per.label}</div>
-                    ${per.range ? `<div class="psub" style="margin-top:1px;">${per.range}</div>` : ''}
+                    ${per.range ? `<div class="psub" style="margin-top:1px;">${per.range}${per.closedByChange ? ' · clôturé (changement d\'abonnement)' : ''}</div>` : ''}
                     <div class="pay-date-row">
-                      <span style="color:${paye?'var(--hunter)':'var(--sage)'};${paye?'font-weight:600;':''}">${paye ? 'Payé le '+(dateLabel||'—') : (dateLabel ? 'Dernier paiement : '+dateLabel : 'Aucune date enregistrée')}</span>
+                      <span style="color:${paye?'var(--hunter)':'var(--sage)'};${paye?'font-weight:600;':''}">${paye ? 'Payé le '+(dateLabel||'—') : (per.awaiting ? 'En attente de la 1ʳᵉ séance' : (dateLabel ? 'Dernier paiement : '+dateLabel : 'Aucune date enregistrée'))}</span>
                       <button type="button" class="icon-btn" style="font-size:12px;padding:2px 4px;" data-edit-paydate="${c.id}" data-mois="${per.key}" title="Modifier la date">✎</button>
                     </div>
                   </div>
@@ -1798,7 +2007,7 @@
           </div>
           <div class="fiche-badges" style="margin-bottom:10px;">
             <span class="badge tan">${arr.label}</span>
-            <span class="badge ${paye?'ok':'bad'}">${paye?'Abo. à jour':'Abo. impayé'}</span>
+            ${paiementBadge(c)}
             <span class="badge ${assurOk?'ok':'bad'}">${assurOk?'Assurée jusqu\'au 1ᵉʳ janv. '+(annee+1):'Non assurée — cycle '+annee}</span>
           </div>
           <label>Téléphone</label>
@@ -1809,6 +2018,20 @@
           <div style="font-size:14px;">${c.dateInscription||'—'}</div>
           <label>Abonnement</label>
           <div style="font-size:14px;">${abo ? abo.label + ' — ' + (c.prix != null ? c.prix : abo.prix) + ' ' + CURRENCY + '/mois' : '—'}</div>
+          ${(()=>{
+            const h = getAboHistory(c);
+            if(h.length<=1) return '';
+            return `<label>Historique des abonnements</label>
+              <div style="font-size:13px;line-height:1.7;">
+                ${h.map((e,i)=>{
+                  const lbl = ABONNEMENTS[e.abonnement]?.label || '—';
+                  const next = h[i+1];
+                  const from = e.depuis==='0000-01-01' ? 'Depuis l\'inscription' : 'Depuis le '+formatDateFR(e.depuis);
+                  const to = next ? ' jusqu\'au '+formatDateFR(addDaysISO(next.depuis,-1)) : ' (actuel)';
+                  return `<div>${lbl} · ${prixFromEntry(e)} ${CURRENCY} — <span style="color:var(--sage);">${from}${to}</span></div>`;
+                }).join('')}
+              </div>`;
+          })()}
           <label>Arrangement cheval</label>
           <div style="font-size:14px;">${arr.label}${c.chevalNom ? ' · '+c.chevalNom : ''}</div>
           <label>Groupe(s)</label>
@@ -1873,6 +2096,13 @@
             </div>
             <label>Prix mensuel (${CURRENCY})</label>
             <input name="prix" id="prix-input" type="number" min="0" step="10" value="${cav.prix != null ? cav.prix : ABONNEMENTS[cav.abonnement].prix}">
+            ${!isNew ? `
+            <div id="abo-change-field" style="display:none;">
+              <label>Date d'effet du nouvel abonnement</label>
+              <input name="aboDepuis" type="date" value="${toISODate(new Date())}" max="${toISODate(new Date())}">
+              <div style="font-size:11px;color:var(--sage);margin-top:6px;line-height:1.4;">L'abonnement en cours (${ABONNEMENTS[cav.abonnement]?.label||'—'}) est clôturé à cette date et reste dans l'historique avec ses paiements. Les séances à partir de cette date comptent pour le nouvel abonnement.</div>
+            </div>` : ''}
+            <input type="hidden" name="aboOriginal" value="${cav.abonnement||''}">
             <label>Arrangement cheval</label>
             <select name="arrangement" id="arrangement-select">
               ${Object.keys(ARRANGEMENTS).map(k=>`<option value="${k}" ${cav.arrangement===k?'selected':''}>${ARRANGEMENTS[k].label}</option>`).join('')}
@@ -1929,7 +2159,7 @@
           <td>${c.prix != null ? c.prix : (abo?abo.prix:'—')} ${CURRENCY}</td>
           <td>${arr.label}${c.chevalNom ? ' ('+c.chevalNom+')' : ''}</td>
           <td>${periode.label}</td>
-          <td class="${paye?'tag-ok':'tag-bad'}">${paye?'Payé':'Impayé'}</td>
+          <td class="${paye?'tag-ok':(periode.awaiting?'':'tag-bad')}">${paye?'Payé':(periode.awaiting?'En attente 1ʳᵉ séance':'Impayé')}</td>
           <td class="${assurOk?'tag-ok':'tag-bad'}">${assurOk?'Assurée':'Non assurée'}</td>
         </tr>
       `;
@@ -2002,12 +2232,19 @@
     document.querySelectorAll('[data-open-presence]').forEach(el=>{
       el.onclick = ()=>{
         ui.presenceCavalierId = el.dataset.openPresence;
+        ui.lastPresenceId = el.dataset.openPresence;
         ui.presenceMonthOffset = 0;
         render();
+        window.scrollTo(0,0);
       };
     });
     document.querySelectorAll('[data-back-presence]').forEach(el=>{
-      el.onclick = ()=>{ ui.presenceCavalierId = null; render(); };
+      el.onclick = ()=>{
+        ui.presenceCavalierId = null;
+        render();
+        const row = ui.lastPresenceId && document.getElementById('presence-row-'+ui.lastPresenceId);
+        if(row) row.scrollIntoView({block:'center'});
+      };
     });
     document.querySelectorAll('[data-presence-month]').forEach(el=>{
       el.onclick = ()=>{ ui.presenceMonthOffset += parseInt(el.dataset.presenceMonth,10); render(); };
@@ -2063,6 +2300,73 @@
         render();
       };
     });
+    document.querySelectorAll('[data-pension-avance]').forEach(el=>{
+      el.onclick = ()=>{
+        ui.modal = {type:'pension-avance', data:{cavalierId: el.dataset.pensionAvance, mois: el.dataset.mois}};
+        render();
+      };
+    });
+    const avanceForm = document.getElementById('pensionavance-form');
+    if(avanceForm){
+      const cavalierId = avanceForm.dataset.cavalier;
+      const c = state.cavaliers.find(x=>x.id===cavalierId);
+      const recap = document.getElementById('avance-recap');
+      const f = name => avanceForm.querySelector(`input[name="${name}"]`);
+      // montant proposé = ce qui reste à payer sur les N mois à partir du mois choisi
+      const montantSuggere = ()=>{
+        const debut = f('debut').value, prixMois = parseFloat(f('prixMois').value)||0;
+        const n = parseInt(f('nbMois').value,10)||1;
+        if(!debut) return 0;
+        let total = 0, k = debut;
+        for(let i=0;i<n;i++){
+          const p = getPensionPaiement(cavalierId, k);
+          const hasVers = p && Array.isArray(p.versements) && p.versements.length;
+          const due = (hasVers && p.prix != null) ? p.prix : prixMois;
+          const already = (p && p.paye && !hasVers) ? due : pensionVerse(p);
+          total += Math.max(0, due-already);
+          k = addMonthsKey(k,1);
+        }
+        return total;
+      };
+      const updateRecap = ()=>{
+        const debut = f('debut').value;
+        const prixMois = parseFloat(f('prixMois').value)||0;
+        const montant = parseFloat(f('montant').value)||0;
+        if(!debut){ recap.textContent = 'Choisissez le mois de départ.'; return; }
+        if(montant<=0){ recap.textContent = 'Indiquez le montant versé.'; return; }
+        const sim = simulerPaiementPension(c, debut, prixMois, montant);
+        recap.innerHTML = `<b>${montant} ${CURRENCY}</b> répartis ainsi :<br>` + sim.lignes.map(l=>{
+          const total = l.already + l.give;
+          return `<span style="text-transform:capitalize;">${monthLabel(l.key)}</span> : ${l.give} ${CURRENCY}`
+            + (l.full ? ` <span style="color:var(--hunter);font-weight:700;">✓ complet</span>`
+                      : ` <span style="color:var(--rust);font-weight:700;">partiel ${total}/${l.due} · reste ${l.due-total}</span>`);
+        }).join('<br>') + (sim.surplus>0.0001 ? `<br><span style="color:var(--rust);">${sim.surplus} ${CURRENCY} non utilisés</span>` : '');
+      };
+      const resetMontant = ()=>{ f('montant').value = montantSuggere(); updateRecap(); };
+      avanceForm.querySelectorAll('[data-avance-mois]').forEach(ch=>{
+        ch.onclick = ()=>{
+          avanceForm.querySelectorAll('[data-avance-mois]').forEach(x=>x.classList.remove('active'));
+          ch.classList.add('active');
+          f('nbMois').value = ch.dataset.avanceMois;
+          resetMontant();
+        };
+      });
+      f('debut').oninput = resetMontant;
+      f('prixMois').oninput = resetMontant;
+      f('montant').oninput = updateRecap;
+      resetMontant();
+      avanceForm.onsubmit = (e)=>{
+        e.preventDefault();
+        const debut = f('debut').value;
+        const prixMois = parseFloat(f('prixMois').value)||0;
+        const montant = parseFloat(f('montant').value)||0;
+        const dateStr = f('date').value || toISODate(new Date());
+        if(!debut || montant<=0) return;
+        enregistrerPaiementPension(cavalierId, debut, prixMois, montant, dateStr);
+        ui.modal = null;
+        render();
+      };
+    }
     document.querySelectorAll('[data-view-pension-historique]').forEach(el=>{
       el.onclick = ()=>{
         ui.modal = {type:'pension-historique', data:{cavalierId: el.dataset.viewPensionHistorique}};
@@ -2299,6 +2603,9 @@
         if(group==='abonnement'){
           const prixInput = document.getElementById('prix-input');
           if(prixInput) prixInput.value = el.dataset.prix;
+          const changeField = document.getElementById('abo-change-field');
+          const original = document.querySelector('input[name="aboOriginal"]');
+          if(changeField && original) changeField.style.display = (original.value && original.value !== val) ? '' : 'none';
         }
         if(group==='statut'){
           const heureField = document.getElementById('heure-field');
@@ -2373,6 +2680,7 @@
           return;
         }
         const id = fd.get('id') || uid();
+        const existing = state.cavaliers.find(x=>x.id===id);
         const prixVal = parseFloat(fd.get('prix'));
         const prixPensionVal = parseFloat(fd.get('prixPension'));
         const cavalier = {
@@ -2389,6 +2697,22 @@
           prixPension: isNaN(prixPensionVal) ? ARRANGEMENTS[fd.get('arrangement')].prix : prixPensionVal,
           photo: (fd.get('photo')||'').trim(),
         };
+        // historique des abonnements
+        let history;
+        if(!existing){
+          history = [{abonnement: cavalier.abonnement, prix: cavalier.prix, depuis:'0000-01-01'}];
+        } else {
+          history = getAboHistory(existing).map(e=>({...e}));
+          if(existing.abonnement !== cavalier.abonnement){
+            const depuis = fd.get('aboDepuis') || toISODate(new Date());
+            history = history.filter(e => e.depuis < depuis);
+            if(history.length===0) history.push({abonnement: existing.abonnement, prix: existing.prix, depuis:'0000-01-01'});
+            history.push({abonnement: cavalier.abonnement, prix: cavalier.prix, depuis});
+          } else {
+            history[history.length-1].prix = cavalier.prix;
+          }
+        }
+        cavalier.aboHistory = history;
         const idx = state.cavaliers.findIndex(x=>x.id===id);
         if(idx>=0) state.cavaliers[idx] = cavalier;
         else state.cavaliers.push(cavalier);
