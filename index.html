@@ -788,10 +788,105 @@
   function setPaiement(cavalierId, mois, paye){
     const horodatage = new Date().toISOString();
     let p = getPaiement(cavalierId, mois);
-    if(p){ p.paye = paye; p.horodatage = horodatage; p.hasTime = true; }
+    if(p){ p.paye = paye; p.horodatage = horodatage; p.hasTime = true; if(!paye){ delete p.versements; delete p.avance; } }
     else { state.paiements.push({cavalierId, mois, paye, horodatage, hasTime:true}); }
     saveState(); render();
   }
+  // --- Paiements d'abonnement par cycle : avance (abonnements à venir) et tranches ---
+  function cycleIdxFromKey(key){ return key && key.startsWith('cycle-') ? parseInt(key.slice(6),10) : -1; }
+  function aboVerse(p){
+    if(!p || !Array.isArray(p.versements)) return 0;
+    return p.versements.reduce((a,v)=>a+(Number(v.montant)||0),0);
+  }
+  function getAboCycleInfo(c){
+    const cycles = getSessionCyclesForCavalier(c.id);
+    const activeIdx = getActiveCycleIndex(cycles);
+    return {cycles, activeIdx, realTotal: cycles.length};
+  }
+  // prix normal d'un cycle : celui de l'abonnement de ce cycle (cycles réels) ou l'abonnement actuel (à venir)
+  function prixCycle(c, idx, info){
+    info = info || getAboCycleInfo(c);
+    if(idx < info.realTotal){
+      const g = info.cycles[idx];
+      if(g.prix != null) return g.prix;
+    }
+    if(c.prix != null) return c.prix;
+    return ABONNEMENTS[c.abonnement] ? ABONNEMENTS[c.abonnement].prix : 0;
+  }
+  function firstUnpaidAboIdx(c){
+    for(let i=0;i<200;i++){
+      const p = getPaiement(c.id, 'cycle-'+i);
+      if(!p || !p.paye) return i;
+    }
+    return 0;
+  }
+  function simulerPaiementAbo(c, startIdx, prixSaisi, montant){
+    const info = getAboCycleInfo(c);
+    const res = [];
+    let reste = montant;
+    for(let i=startIdx; i<startIdx+60 && reste>0.0001; i++){
+      const key = 'cycle-'+i;
+      const p = getPaiement(c.id, key);
+      const hasVers = p && Array.isArray(p.versements) && p.versements.length;
+      const due = (hasVers && p.prix != null) ? p.prix : (i===startIdx || i>=info.realTotal ? prixSaisi : prixCycle(c, i, info));
+      const already = (p && p.paye && !hasVers) ? due : aboVerse(p);
+      const need = Math.max(0, due-already);
+      if(need>0){
+        const give = Math.min(need, reste);
+        reste -= give;
+        res.push({idx:i, key, due, already, give, full: already+give>=due, futur: i>info.activeIdx});
+      }
+    }
+    return {lignes:res, surplus:reste};
+  }
+  function enregistrerPaiementAbo(cavalierId, startIdx, prixSaisi, montant, dateStr){
+    const c = state.cavaliers.find(x=>x.id===cavalierId);
+    const sim = simulerPaiementAbo(c, startIdx, prixSaisi, montant);
+    const horodatage = new Date(dateStr+'T00:00:00').toISOString();
+    const multi = sim.lignes.length>1 ? {debut:startIdx, nb:sim.lignes.length, total:montant} : null;
+    sim.lignes.forEach(l=>{
+      let p = getPaiement(cavalierId, l.key);
+      if(!p){ p = {cavalierId, mois:l.key, paye:false}; state.paiements.push(p); }
+      if(!Array.isArray(p.versements)) p.versements = [];
+      p.prix = l.due;
+      p.versements.push({montant:l.give, date:dateStr});
+      p.paye = l.full;
+      p.horodatage = horodatage; p.hasTime = false;
+      if(multi) p.avance = multi; else delete p.avance;
+    });
+    saveState();
+  }
+  function aboStatusText(p, awaiting){
+    const vers = p && Array.isArray(p.versements) ? p.versements : [];
+    const dateLabel = p && p.horodatage ? formatHorodatage(p.horodatage, p.hasTime !== false) : '';
+    if(p && p.paye){
+      if(vers.length>1) return `Payé en ${vers.length} tranches (${vers.map(v=>v.montant+' le '+formatDateFR(v.date)).join(' + ')}) · ${p.prix} ${CURRENCY}`;
+      if(p.avance) return `Payé d'avance le ${dateLabel||'—'} · ${p.prix} ${CURRENCY} (versement de ${p.avance.total} ${CURRENCY} pour ${p.avance.nb} abonnements)`;
+      return 'Payé le '+(dateLabel||'—')+(p.prix != null ? ' · '+p.prix+' '+CURRENCY : '');
+    }
+    if(vers.length){
+      const v = aboVerse(p);
+      return `Partiel : ${v} / ${p.prix} ${CURRENCY} (${vers.map(x=>'tranche le '+formatDateFR(x.date)).join(', ')}) · reste ${p.prix-v} ${CURRENCY}`;
+    }
+    if(awaiting) return 'En attente de la 1ʳᵉ séance — pas encore dû';
+    return dateLabel ? 'Dernier paiement : '+dateLabel : 'Aucune date enregistrée';
+  }
+  function aboStatusColor(p){
+    if(p && p.paye) return 'color:var(--hunter);font-weight:600;';
+    if(aboVerse(p)>0) return 'color:#8A5B2C;font-weight:600;';
+    return 'color:var(--sage);';
+  }
+  // nombre d'abonnements à venir déjà payés (après le cycle en cours)
+  function aboPayesAvance(c){
+    const {activeIdx} = getAboCycleInfo(c);
+    let n = 0;
+    for(let i=activeIdx+1; i<activeIdx+100; i++){
+      const p = getPaiement(c.id, 'cycle-'+i);
+      if(p && p.paye) n++; else break;
+    }
+    return n;
+  }
+
   function setPaiementDate(cavalierId, mois, dateStr, heureStr){
     const hasTime = !!heureStr;
     const horodatage = hasTime
@@ -986,6 +1081,13 @@
         periodes.push({ key:'cycle-'+i, label:'Abonnement n°'+(i+1)+(aboLbl ? ' · '+aboLbl : ''), range,
                         awaiting: view.isVirtual, closedByChange: view.closedByChange });
       }
+      // abonnements à venir déjà réglés (en avance ou en partie)
+      const futurs = state.paiements
+        .filter(p=>p.cavalierId===c.id && cycleIdxFromKey(p.mois) > activeIdx && (p.paye || aboVerse(p)>0))
+        .map(p=>cycleIdxFromKey(p.mois)).sort((a,b)=>a-b);
+      futurs.forEach(i=>{
+        periodes.push({ key:'cycle-'+i, label:'Abonnement n°'+(i+1), range:'', awaiting:true, futur:true });
+      });
     } else {
       const moisSet = new Set(
         state.paiements.filter(p=>p.cavalierId===c.id && !p.mois.startsWith('cycle-')).map(p=>p.mois)
@@ -1112,7 +1214,7 @@
       unpaidPay.forEach(c => {
         const periode = getCavalierPaiementPeriode(c);
         html += `<div class="alert-item"><span class="alert-dot"></span>
-          <div class="alert-text"><b>${c.prenom} ${c.nom}</b> n'a pas réglé son abonnement (${ABONNEMENTS[c.abonnement]?.label||'—'}) — ${periode.label}.</div>
+          <div class="alert-text"><b>${c.prenom} ${c.nom}</b> n'a pas réglé son abonnement (${ABONNEMENTS[c.abonnement]?.label||'—'}) — ${periode.label}${(()=>{const pp=getPaiement(c.id, periode.key); const v=aboVerse(pp); return v>0 ? ` · reste ${pp.prix-v} ${CURRENCY}` : '';})()}.</div>
           <span class="alert-tag">Impayé</span></div>`;
       });
       unpaidIns.forEach(c => {
@@ -1213,26 +1315,25 @@
       const dateLabel = hasDate ? formatHorodatage(p.horodatage, p.hasTime !== false) : '';
       const allPeriodes = getAllPaiementPeriodesForCavalier(c);
       const unpaidCount = allPeriodes.filter(per=>{
-        if(per.awaiting) return false;
+        if(per.awaiting || per.futur) return false;
         const pp = getPaiement(c.id, per.key);
         return !pp || !pp.paye;
       }).length;
       const perAbo = ABONNEMENTS[periode.abonnement] || abo;
       const perPrix = periode.prix != null ? periode.prix : (c.prix != null ? c.prix : (abo ? abo.prix : null));
-      const statusText = paye
-        ? 'Payé le '+(dateLabel||'—')
-        : (periode.awaiting
-            ? (dateLabel ? 'Paiement anticipé noté : '+dateLabel : 'En attente de la 1ʳᵉ séance — pas encore dû')
-            : (dateLabel ? 'Dernier paiement : '+dateLabel : 'Aucune date enregistrée'));
+      const statusText = aboStatusText(p, periode.awaiting);
+      const nbAvance = periode.isCycle ? aboPayesAvance(c) : 0;
       html += `
         <div class="pay-row">
           <div style="flex:1;">
             <div class="pname">${c.prenom} ${c.nom}</div>
             <div class="psub">${perAbo ? perAbo.label + ' · ' + perPrix + ' ' + CURRENCY : 'Sans abonnement'} · ${periode.label}${periode.range ? ' ('+periode.range+')' : ''}</div>
             <div class="pay-date-row">
-              <span style="color:${paye?'var(--hunter)':'var(--sage)'};${paye?'font-weight:600;':''}">${statusText}</span>
+              <span style="${aboStatusColor(p)}">${statusText}</span>
               <button type="button" class="icon-btn" style="font-size:12px;padding:2px 4px;" data-edit-paydate="${c.id}" data-mois="${periode.key}" title="Modifier la date">✎</button>
             </div>
+            ${nbAvance>0 ? `<div style="font-size:11px;font-weight:700;color:var(--hunter);margin-top:3px;">✓ ${nbAvance} abonnement${nbAvance>1?'s':''} à venir déjà payé${nbAvance>1?'s':''} (jusqu'au n°${getAboCycleInfo(c).activeIdx+nbAvance+1})</div>` : ''}
+            ${periode.isCycle ? `<button type="button" class="icon-btn" style="font-size:11px;padding:2px 0;font-weight:700;color:var(--tan);display:block;" data-abo-avance="${c.id}">+ Paiement / avance</button>` : ''}
             ${allPeriodes.length>1 ? `
               <button type="button" class="icon-btn" style="font-size:11px;padding:2px 0;font-weight:700;color:${unpaidCount>0?'var(--rust)':'var(--sage)'};" data-view-paiement-historique="${c.id}">
                 Historique des abonnements (${allPeriodes.length})${unpaidCount>0 ? ' · '+unpaidCount+' impayé'+(unpaidCount>1?'s':'') : ''}
@@ -1736,6 +1837,7 @@
     if(ui.modal.type==='pension-prix-edit') return renderPensionPrixEditModal(ui.modal.data);
     if(ui.modal.type==='pension-historique') return renderPensionHistoriqueModal(ui.modal.data);
     if(ui.modal.type==='pension-avance') return renderPensionAvanceModal(ui.modal.data);
+    if(ui.modal.type==='abo-avance') return renderAboAvanceModal(ui.modal.data);
     if(ui.modal.type==='paiement-historique') return renderPaiementHistoriqueModal(ui.modal.data);
     if(ui.modal.type==='confirm') return renderConfirmModal(ui.modal.data);
     return '';
@@ -1794,6 +1896,55 @@
             <label>Prix mensuel (${CURRENCY})</label>
             <input name="prixPension" type="number" min="0" step="10" value="${prix}" autofocus>
             <button type="submit" class="btn btn-primary" style="margin-top:22px;width:100%;">Enregistrer</button>
+          </form>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderAboAvanceModal(data){
+    const c = state.cavaliers.find(x=>x.id===data.cavalierId);
+    if(!c) return '';
+    const info = getAboCycleInfo(c);
+    const startIdx = firstUnpaidAboIdx(c);
+    const maxIdx = Math.max(info.activeIdx, startIdx) + 12;
+    const options = [];
+    for(let i=0;i<=maxIdx;i++){
+      const p = getPaiement(c.id, 'cycle-'+i);
+      if(p && p.paye) continue;
+      let lbl = 'Abonnement n°'+(i+1);
+      if(i<info.activeIdx) lbl += ' (passé, impayé)';
+      else if(i===info.activeIdx) lbl += (i<info.realTotal ? ' (en cours)' : ' (prochain)');
+      else lbl += ' (à venir)';
+      if(aboVerse(p)>0) lbl += ' · reste '+(p.prix-aboVerse(p))+' '+CURRENCY;
+      options.push(`<option value="${i}" ${i===startIdx?'selected':''}>${lbl}</option>`);
+    }
+    const choix = [1,2,3,6];
+    return `
+      <div class="modal-backdrop" data-close-modal="1" style="align-items:center;">
+        <div class="modal" onclick="event.stopPropagation()" style="border-radius:20px;max-width:360px;margin:0 20px;">
+          <div class="modal-header">
+            <div class="modal-title">Paiement d'abonnement</div>
+            <button class="close-x" data-close-modal="1">✕</button>
+          </div>
+          <div style="font-size:13px;color:var(--sage);margin-bottom:6px;">${c.prenom} ${c.nom} · ${ABONNEMENTS[c.abonnement]?.label||'—'}</div>
+          <form id="aboavance-form" data-cavalier="${c.id}">
+            <label>À partir de</label>
+            <select name="debut">${options.join('')}</select>
+            <label>Prix par abonnement (${CURRENCY})</label>
+            <input name="prixAbo" type="number" min="0" step="10" value="${prixCycle(c, startIdx, info)}">
+            <label>Nombre d'abonnements</label>
+            <div class="choice-row" style="flex-wrap:wrap;">
+              ${choix.map(n=>`<div class="choice ${n===1?'active':''}" data-aboavance-nb="${n}" style="flex:0 0 auto;min-width:48px;">${n}</div>`).join('')}
+            </div>
+            <input type="hidden" name="nb" value="1">
+            <label>Montant versé (${CURRENCY})</label>
+            <input name="montant" type="number" min="0" step="10" value="">
+            <div style="font-size:11px;color:var(--sage);margin-top:6px;line-height:1.4;">Mettez un montant plus petit pour un paiement en tranches : le reste sera affiché à payer. Les abonnements payés d'avance seront déjà réglés quand ils commenceront.</div>
+            <label>Date du paiement</label>
+            <input name="date" type="date" value="${toISODate(new Date())}">
+            <div id="aboavance-recap" style="margin-top:14px;background:var(--cream-2);border-radius:10px;padding:10px 12px;font-size:12.5px;color:var(--hunter);line-height:1.6;"></div>
+            <button type="submit" class="btn btn-primary" style="margin-top:18px;width:100%;">Enregistrer le paiement</button>
           </form>
         </div>
       </div>
@@ -1921,6 +2072,7 @@
             <button class="close-x" data-close-modal="1">✕</button>
           </div>
           <div style="font-size:13px;color:var(--sage);margin-bottom:6px;">${c.prenom} ${c.nom}${abo ? ' · '+abo.label : ''}</div>
+          ${abo ? `<button type="button" class="btn btn-tan btn-sm" style="width:100%;margin-top:6px;" data-abo-avance="${c.id}">+ Paiement / avance</button>` : ''}
           <div class="card" style="margin-top:8px;">
             ${periodes.map(per=>{
               const p = getPaiement(c.id, per.key);
@@ -1930,10 +2082,10 @@
               return `
                 <div class="pay-row">
                   <div style="flex:1;">
-                    <div class="pname">${per.label}</div>
+                    <div class="pname">${per.label}${per.futur ? ' <span class="badge" style="font-size:10px;">à venir</span>' : ''}</div>
                     ${per.range ? `<div class="psub" style="margin-top:1px;">${per.range}${per.closedByChange ? ' · clôturé (changement d\'abonnement)' : ''}</div>` : ''}
                     <div class="pay-date-row">
-                      <span style="color:${paye?'var(--hunter)':'var(--sage)'};${paye?'font-weight:600;':''}">${paye ? 'Payé le '+(dateLabel||'—') : (per.awaiting ? 'En attente de la 1ʳᵉ séance' : (dateLabel ? 'Dernier paiement : '+dateLabel : 'Aucune date enregistrée'))}</span>
+                      <span style="${aboStatusColor(p)}">${aboStatusText(p, per.awaiting)}</span>
                       <button type="button" class="icon-btn" style="font-size:12px;padding:2px 4px;" data-edit-paydate="${c.id}" data-mois="${per.key}" title="Modifier la date">✎</button>
                     </div>
                   </div>
@@ -2300,6 +2452,78 @@
         render();
       };
     });
+    document.querySelectorAll('[data-abo-avance]').forEach(el=>{
+      el.onclick = ()=>{
+        ui.modal = {type:'abo-avance', data:{cavalierId: el.dataset.aboAvance}};
+        render();
+      };
+    });
+    const aboForm = document.getElementById('aboavance-form');
+    if(aboForm){
+      const cavalierId = aboForm.dataset.cavalier;
+      const c = state.cavaliers.find(x=>x.id===cavalierId);
+      const recap = document.getElementById('aboavance-recap');
+      const q = name => aboForm.querySelector(`[name="${name}"]`);
+      const suggere = ()=>{
+        const start = parseInt(q('debut').value,10)||0;
+        const prix = parseFloat(q('prixAbo').value)||0;
+        const n = parseInt(q('nb').value,10)||1;
+        // ce qui reste à payer sur n abonnements non soldés à partir du départ
+        const info = getAboCycleInfo(c);
+        let total = 0, count = 0;
+        for(let i=start; i<start+100 && count<n; i++){
+          const p = getPaiement(cavalierId, 'cycle-'+i);
+          const hasVers = p && Array.isArray(p.versements) && p.versements.length;
+          const due = (hasVers && p.prix != null) ? p.prix : (i===start || i>=info.realTotal ? prix : prixCycle(c, i, info));
+          const already = (p && p.paye && !hasVers) ? due : aboVerse(p);
+          if(due-already>0){ total += due-already; count++; }
+        }
+        return total;
+      };
+      const updateRecap = ()=>{
+        const start = parseInt(q('debut').value,10)||0;
+        const prix = parseFloat(q('prixAbo').value)||0;
+        const montant = parseFloat(q('montant').value)||0;
+        if(montant<=0){ recap.textContent = 'Indiquez le montant versé.'; return; }
+        const sim = simulerPaiementAbo(c, start, prix, montant);
+        recap.innerHTML = `<b>${montant} ${CURRENCY}</b> répartis ainsi :<br>` + sim.lignes.map(l=>{
+          const tot = l.already + l.give;
+          return `Abonnement n°${l.idx+1}${l.futur?' (à venir)':''} : ${l.give} ${CURRENCY}`
+            + (l.full ? ` <span style="color:var(--hunter);font-weight:700;">✓ complet</span>`
+                      : ` <span style="color:var(--rust);font-weight:700;">partiel ${tot}/${l.due} · reste ${l.due-tot}</span>`);
+        }).join('<br>');
+      };
+      const reset = ()=>{ q('montant').value = suggere(); updateRecap(); };
+      q('debut').onchange = ()=>{
+        const info = getAboCycleInfo(c);
+        const i = parseInt(q('debut').value,10)||0;
+        const p = getPaiement(cavalierId, 'cycle-'+i);
+        q('prixAbo').value = (p && aboVerse(p)>0 && p.prix!=null) ? p.prix : prixCycle(c, i, info);
+        reset();
+      };
+      q('prixAbo').oninput = reset;
+      q('montant').oninput = updateRecap;
+      aboForm.querySelectorAll('[data-aboavance-nb]').forEach(ch=>{
+        ch.onclick = ()=>{
+          aboForm.querySelectorAll('[data-aboavance-nb]').forEach(x=>x.classList.remove('active'));
+          ch.classList.add('active');
+          q('nb').value = ch.dataset.aboavanceNb;
+          reset();
+        };
+      });
+      reset();
+      aboForm.onsubmit = (e)=>{
+        e.preventDefault();
+        const start = parseInt(q('debut').value,10)||0;
+        const prix = parseFloat(q('prixAbo').value)||0;
+        const montant = parseFloat(q('montant').value)||0;
+        const dateStr = q('date').value || toISODate(new Date());
+        if(montant<=0) return;
+        enregistrerPaiementAbo(cavalierId, start, prix, montant, dateStr);
+        ui.modal = null;
+        render();
+      };
+    }
     document.querySelectorAll('[data-pension-avance]').forEach(el=>{
       el.onclick = ()=>{
         ui.modal = {type:'pension-avance', data:{cavalierId: el.dataset.pensionAvance, mois: el.dataset.mois}};
